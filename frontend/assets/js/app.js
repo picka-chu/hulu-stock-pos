@@ -2404,6 +2404,37 @@ async function updateCartUnit(itemId, unitId) {
 
 function clearCart() { AppState.cart = []; renderCart(); }
 
+function updateCartLineBatch(index, batchId) {
+    const item = AppState.cart[index];
+    if (!item) return;
+    item.batch_id = batchId || null;
+    if (batchId && Array.isArray(item.available_batches)) {
+        const b = item.available_batches.find(x => String(x.id) === String(batchId));
+        if (b) {
+            const mult = item.unit_multiplier || resolveUnitMultiplier(item.item_id, item.base_unit_id, item.unit_id);
+            if ((item.quantity * mult) > Number(b.quantity_on_hand || 0)) {
+                showToast(`Selected batch only has ${b.quantity_on_hand} base units available`, 'warning');
+            }
+        }
+    }
+    renderCart();
+}
+
+async function _loadBatchesForCartItem(itemId) {
+    AppState.itemBatchesCache = AppState.itemBatchesCache || {};
+    if (AppState.itemBatchesCache[itemId]) return AppState.itemBatchesCache[itemId];
+    try {
+        const res = await window.ItemsAPI.listBatches(itemId);
+        const batches = Array.isArray(res) ? res : (res?.batches || []);
+        const today = new Date().toISOString().slice(0, 10);
+        const sellable = batches.filter(b => b.is_active !== false && Number(b.quantity_on_hand || 0) > 0 && (!b.expiry_date || String(b.expiry_date).slice(0, 10) > today));
+        AppState.itemBatchesCache[itemId] = sellable;
+        return sellable;
+    } catch {
+        return [];
+    }
+}
+
 function renderCart() {
     const container = document.getElementById('cartItems');
     const checkoutBtn = document.getElementById('checkoutBtn');
@@ -2416,6 +2447,16 @@ function renderCart() {
         checkoutBtn.disabled = true;
         return;
     }
+
+    AppState.cart.forEach((ci) => {
+        if (!ci._batchesLoaded) {
+            ci._batchesLoaded = true;
+            _loadBatchesForCartItem(ci.item_id).then(batches => {
+                ci.available_batches = batches;
+                if (batches.length > 0) renderCart();
+            });
+        }
+    });
     
     container.innerHTML = AppState.cart.map((item, index) => {
         const choices = itemUnitChoices(item);
@@ -2423,6 +2464,16 @@ function renderCart() {
             <select onchange="updateCartLineUnit(${index}, this.value)"
                     style="margin-top:4px;width:100%;font-size:11px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-1);padding:3px 5px;">
                 ${choices.map(u => `<option value="${esc(u.id)}" ${String(item.unit_id || '') === String(u.id) ? 'selected' : ''}>${esc(u.label)}</option>`).join('')}
+            </select>` : '';
+        const batches = item.available_batches || [];
+        const batchSelect = batches.length > 0 ? `
+            <select onchange="updateCartLineBatch(${index}, this.value)" title="Select specific batch (default: Auto FEFO)"
+                    style="margin-top:4px;width:100%;font-size:11px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-2);padding:3px 5px;">
+                <option value="">Batch: Auto (FEFO)</option>
+                ${batches.map(b => {
+                    const label = `${b.batch_number || 'Lot'} · Qty ${b.quantity_on_hand}${b.expiry_date ? ' · Exp ' + String(b.expiry_date).slice(0,10) : ''}`;
+                    return `<option value="${esc(b.id)}" ${String(item.batch_id || '') === String(b.id) ? 'selected' : ''}>${esc(label)}</option>`;
+                }).join('')}
             </select>` : '';
         const baseQty = item.quantity * (item.unit_multiplier || resolveUnitMultiplier(item.item_id, item.base_unit_id, item.unit_id));
         return `
@@ -2436,6 +2487,7 @@ function renderCart() {
                 <p style="font-size:11px;color:var(--text-3);margin:0">${formatCurrency(item.sell_price)}</p>
                 ${item.base_unit_id ? `<p style="font-size:10px;color:var(--text-3);margin:1px 0 0">Stock use: ${baseQty} base unit${baseQty === 1 ? '' : 's'}</p>` : ''}
                 ${unitSelect}
+                ${batchSelect}
             </div>
             <!-- Qty controls -->
             <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
@@ -2652,10 +2704,11 @@ async function completeSale() {
         item_id: i.item_id,
         quantity: i.quantity,
         unit_id: i.unit_id || null,
+        batch_id: i.batch_id || null,
         unit_price: i.sell_price
     }));
     const subtotal = AppState.cart.reduce((s, i) => s + (i.sell_price * i.quantity), 0);
-    const tax = subtotal * ((AppState.organization?.tax_percentage || 10) / 100);
+    const tax = subtotal * ((AppState.organization?.tax_percentage ?? 0) / 100);
     
     try {
         const discountAmount = _posDiscountValue(AppState.subtotalBeforeDiscount || (subtotal + tax));
@@ -6631,6 +6684,7 @@ async function showReport(type) {
         monthly: 'Monthly Sales Summary',
         profit:  'Profit Report',
         stock:   'Stock Valuation',
+        batches: 'Batch Products Report',
         byitem:     'Sales by Item',
         topselling: 'Top Selling Items',
     };
@@ -6700,6 +6754,107 @@ async function showReport(type) {
                     </table>
                 </div>`;
 
+            actionsBar.style.display = 'flex';
+            return;
+        }
+
+        // ── Batch Products Report ────────────────────────────────────────
+        if (type === 'batches') {
+            const batchRes = await window.ReportsAPI.batches({ branch_id: params.branch_id });
+            const batches = batchRes?.batches || [];
+            const s = batchRes?.summary || {};
+            ReportState.rows = batches.map(b => ({
+                'Item': b.item_name,
+                'Batch #': b.batch_number,
+                'Branch': b.branch_name || '-',
+                'Expiry': b.expiry_date || '-',
+                'Status': b.status,
+                'Received': b.received_quantity,
+                'On Hand': b.quantity_on_hand,
+                'Sold': b.sold_quantity,
+                'Returned': b.returned_quantity,
+                'Disposed': b.disposed_quantity,
+                'Unit Cost': b.unit_cost,
+                'Cost Value': b.cost_value,
+                'Realized Revenue': b.realized_revenue,
+                'Realized Profit': b.realized_profit,
+                'Margin %': b.margin_pct,
+            }));
+            ReportState.summary = s;
+            ReportState.data = batchRes;
+
+            summaryBar.innerHTML = `
+                <div style="display:flex;gap:20px;flex-wrap:wrap;font-size:13px;">
+                    <span><strong>${s.total_batches || 0}</strong> <span style="color:var(--text-secondary)">Batches</span></span>
+                    <span><strong style="color:#16a34a;">${s.active_batches || 0}</strong> <span style="color:var(--text-secondary)">Active</span></span>
+                    <span><strong style="color:#d97706;">${s.expiring_soon || 0}</strong> <span style="color:var(--text-secondary)">Expiring Soon</span></span>
+                    <span><strong style="color:#dc2626;">${s.expired_batches || 0}</strong> <span style="color:var(--text-secondary)">Expired</span></span>
+                    <span><strong>${s.total_on_hand || 0}</strong> <span style="color:var(--text-secondary)">Units On Hand</span></span>
+                    <span><strong>${formatCurrency(s.total_cost_value || 0)}</strong> <span style="color:var(--text-secondary)">Stock Cost Value</span></span>
+                    <span><strong>${formatCurrency(s.total_realized_profit || 0)}</strong> <span style="color:var(--text-secondary)">Realized Profit</span></span>
+                </div>`;
+            summaryBar.style.display = 'flex';
+
+            if (!batches.length) {
+                content.innerHTML = '<div class="empty-state"><i class="fas fa-layer-group"></i><p>No batch records found</p></div>';
+                return;
+            }
+
+            const statusBadge = (st) => {
+                const map = {
+                    active: 'background:#dcfce7;color:#15803d;',
+                    expiring_soon: 'background:#fef3c7;color:#b45309;',
+                    expired: 'background:#fee2e2;color:#b91c1c;',
+                    depleted: 'background:#f1f5f9;color:#475569;',
+                };
+                return `<span style="padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;${map[st] || ''}">${esc(st.replace('_', ' '))}</span>`;
+            };
+
+            content.innerHTML = `
+                <div class="table-container" id="reportTableWrap">
+                    <table class="data-table" id="reportTable" style="font-size:13px;min-width:1050px;">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Batch #</th>
+                                <th>Branch</th>
+                                <th>Expiry</th>
+                                <th>Status</th>
+                                <th style="text-align:right;">Received</th>
+                                <th style="text-align:right;">On Hand</th>
+                                <th style="text-align:right;">Sold</th>
+                                <th style="text-align:right;">Returned</th>
+                                <th style="text-align:right;">Disposed</th>
+                                <th style="text-align:right;">Unit Cost</th>
+                                <th style="text-align:right;">Cost Value</th>
+                                <th style="text-align:right;">Revenue</th>
+                                <th style="text-align:right;">Profit</th>
+                                <th style="text-align:right;">Margin</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${batches.map(b => `
+                                <tr>
+                                    <td><strong>${esc(b.item_name)}</strong>${b.barcode ? `<div style="font-size:11px;color:var(--text-3);">${esc(b.barcode)}</div>` : ''}</td>
+                                    <td><code>${esc(b.batch_number)}</code></td>
+                                    <td>${esc(b.branch_name || '-')}</td>
+                                    <td>${b.expiry_date ? esc(String(b.expiry_date).slice(0, 10)) : '—'}</td>
+                                    <td>${statusBadge(b.status)}</td>
+                                    <td style="text-align:right;">${b.received_quantity}</td>
+                                    <td style="text-align:right;"><strong>${b.quantity_on_hand}</strong></td>
+                                    <td style="text-align:right;">${b.sold_quantity}</td>
+                                    <td style="text-align:right;">${b.returned_quantity}</td>
+                                    <td style="text-align:right;">${b.disposed_quantity}</td>
+                                    <td style="text-align:right;">${formatCurrency(b.unit_cost)}</td>
+                                    <td style="text-align:right;">${formatCurrency(b.cost_value)}</td>
+                                    <td style="text-align:right;">${formatCurrency(b.realized_revenue)}</td>
+                                    <td style="text-align:right;font-weight:700;color:${b.realized_profit >= 0 ? '#16a34a' : '#dc2626'};">${formatCurrency(b.realized_profit)}</td>
+                                    <td style="text-align:right;">${b.margin_pct}%</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
             actionsBar.style.display = 'flex';
             return;
         }

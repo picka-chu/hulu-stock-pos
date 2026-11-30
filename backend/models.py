@@ -322,9 +322,10 @@ class BankAccountResponse(BankAccountBase):
 # ==================== SALE ====================
 class SaleItemCreate(BaseModel):
     item_id: UUID
-    quantity: int = Field(..., gt=0)
+    quantity: float = Field(..., gt=0)
     unit_price: float = Field(..., ge=0)
     unit_id: Optional[UUID] = None
+    batch_id: Optional[UUID] = None
 
 class SaleCreate(BaseModel):
     branch_id: UUID

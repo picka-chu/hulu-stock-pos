@@ -306,6 +306,24 @@ async def create_sale(
                 detail=f"Insufficient stock for {product['name']}. Available: {product['stock_quantity']} base units"
             )
 
+        if item.batch_id:
+            batch_row = await fetch_one("item_batches", {
+                "id": str(item.batch_id),
+                "organization_id": org_id,
+                "item_id": str(item.item_id),
+            })
+            if not batch_row or not batch_row.get("is_active"):
+                raise HTTPException(status_code=400, detail=f"Selected batch is unavailable for {product['name']}")
+            if batch_row.get("branch_id") and str(batch_row["branch_id"]) != branch_id:
+                raise HTTPException(status_code=400, detail=f"Selected batch does not belong to this branch for {product['name']}")
+            if batch_row.get("expiry_date") and str(batch_row["expiry_date"]) <= date.today().isoformat():
+                raise HTTPException(status_code=400, detail=f"Selected batch for {product['name']} is expired")
+            if float(batch_row.get("quantity_on_hand") or 0) < base_quantity:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Insufficient stock in selected batch for {product['name']}. Available: {batch_row.get('quantity_on_hand', 0)}"
+                )
+
         item_total = item.quantity * item.unit_price
         total_amount += item_total
 
@@ -313,6 +331,7 @@ async def create_sale(
             "item": product,
             "quantity": item.quantity,
             "unit_id": str(item.unit_id) if item.unit_id else product.get("sale_unit_id"),
+            "batch_id": str(item.batch_id) if item.batch_id else "",
             "base_quantity": base_quantity,
             "unit_price": item.unit_price,
             "cost_price": float(product.get("buy_price", 0)),
@@ -423,6 +442,7 @@ async def create_sale(
                 "item_id":    str(d["item"]["id"]),
                 "quantity":   d["quantity"],
                 "unit_id":    d.get("unit_id") or "",
+                "batch_id":   d.get("batch_id") or "",
                 "base_quantity": d.get("base_quantity", d["quantity"]),
                 "unit_price": d["unit_price"],
                 # Cost is normally taken from the FEFO batch's unit_cost inside
@@ -448,7 +468,10 @@ async def create_sale(
         raise
     except Exception as e:
         err_msg = str(e)
-        known_business_errors = ("Insufficient stock", "Insufficient batch stock", "Item not found")
+        known_business_errors = (
+            "Insufficient stock", "Insufficient batch stock", "Insufficient non-expired batch stock",
+            "Selected batch", "Item not found", "is expired"
+        )
         if any(marker in err_msg for marker in known_business_errors):
             # Strip the PostgREST/PostgreSQL error envelope so the cashier
             # sees the actual reason (e.g. "Insufficient batch stock for

@@ -376,6 +376,7 @@ window.ReportsAPI = {
     topSelling: (params) => window.API.get('/reports/top-selling', params),
     expenses: (params) => window.API.get('/reports/expenses', params),
     stockValuation: (params) => window.API.get('/reports/stock-valuation', params),
+    batches: (params) => window.API.get('/reports/batches', params),
     salesExport: (params) => window.API.get('/reports/sales-export', params),
 };
 

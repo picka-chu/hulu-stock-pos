@@ -665,6 +665,219 @@ async def get_stock_valuation(
         logger.error(f"Stock valuation error: {e}")
         return {"items": [], "total_cost_value": 0, "total_sell_value": 0, "potential_profit": 0}
 
+@router.get("/batches")
+async def get_batch_report(
+    status: str = "all",   # all | active | expiring | expired | depleted
+    days: int = 30,
+    branch_id: Optional[str] = None,
+    item_id: Optional[str] = None,
+    current_user: dict = Depends(require_manager)
+):
+    """Comprehensive batch product report: on-hand, expiry status, sold/returned/disposed qty, COGS, revenue & profit per batch."""
+    from loguru import logger
+    from datetime import timedelta
+    org_id = current_user["organization_id"]
+    client = await get_supabase_client()
+    if not client:
+        return {"batches": [], "summary": {}}
+
+    try:
+        effective_branch = (
+            (branch_id if branch_id and branch_id not in ("undefined", "null", "") else current_user.get("branch_id"))
+            if current_user.get("role") == "admin"
+            else current_user.get("branch_id")
+        )
+        today = date.today()
+        soon_cutoff = (today + timedelta(days=max(1, min(days, 365)))).isoformat()
+        today_iso = today.isoformat()
+
+        qb = client.table("item_batches").select("*").eq("organization_id", org_id)
+        if effective_branch:
+            qb = qb.eq("branch_id", str(effective_branch))
+        if item_id:
+            qb = qb.eq("item_id", str(item_id))
+
+        batches = []
+        offset = 0
+        while True:
+            resp = await asyncio.to_thread(lambda s=offset, e=offset+999: qb.range(s, e).execute())
+            chunk = resp.data or []
+            batches.extend(chunk)
+            if len(chunk) < 1000:
+                break
+            offset += 1000
+
+        if not batches:
+            return {"batches": [], "summary": {
+                "total_batches": 0, "active_batches": 0, "expiring_soon": 0,
+                "expired_batches": 0, "depleted_batches": 0,
+                "total_on_hand": 0, "total_cost_value": 0.0,
+                "total_realized_revenue": 0.0, "total_realized_cogs": 0.0, "total_realized_profit": 0.0
+            }}
+
+        batch_ids = [b["id"] for b in batches]
+        item_ids = list({b.get("item_id") for b in batches if b.get("item_id")})
+        branch_ids = list({b.get("branch_id") for b in batches if b.get("branch_id")})
+
+        item_map = {}
+        for i in range(0, len(item_ids), 100):
+            ir = await asyncio.to_thread(
+                lambda chunk=item_ids[i:i+100]: client.table("items").select(
+                    "id,name,barcode,sell_price,buy_price,category_id"
+                ).in_("id", chunk).execute()
+            )
+            for r in (ir.data or []):
+                item_map[r["id"]] = r
+
+        branch_map = {}
+        if branch_ids:
+            br = await asyncio.to_thread(
+                lambda: client.table("branches").select("id,name").in_("id", branch_ids).execute()
+            )
+            branch_map = {b["id"]: b["name"] for b in (br.data or [])}
+
+        tiers_by_item = defaultdict(list)
+        for i in range(0, len(item_ids), 100):
+            tr = await asyncio.to_thread(
+                lambda chunk=item_ids[i:i+100]: client.table("item_packaging_tiers").select(
+                    "item_id,unit_level,base_unit_multiplier,selling_price"
+                ).eq("organization_id", org_id).in_("item_id", chunk).execute()
+            )
+            for r in (tr.data or []):
+                tiers_by_item[r.get("item_id")].append(r)
+
+        batch_sales = defaultdict(lambda: {"sold_base": 0.0, "returned_base": 0.0, "revenue": 0.0, "cogs": 0.0})
+        for i in range(0, len(batch_ids), 100):
+            sr = await asyncio.to_thread(
+                lambda chunk=batch_ids[i:i+100]: client.table("sale_items").select(
+                    "batch_id,quantity,base_quantity,total,cost_price"
+                ).in_("batch_id", chunk).execute()
+            )
+            for row in (sr.data or []):
+                bid = row.get("batch_id")
+                if not bid:
+                    continue
+                bq = float(row.get("base_quantity") or row.get("quantity") or 0)
+                rev = float(row.get("total") or 0)
+                cost = _row_cogs(row)
+                if bq < 0:
+                    batch_sales[bid]["returned_base"] += abs(bq)
+                else:
+                    batch_sales[bid]["sold_base"] += bq
+                batch_sales[bid]["revenue"] += rev
+                batch_sales[bid]["cogs"] += cost
+
+        batch_disposed = defaultdict(int)
+        for i in range(0, len(batch_ids), 100):
+            mr = await asyncio.to_thread(
+                lambda chunk=batch_ids[i:i+100]: client.table("stock_movements").select(
+                    "batch_id,type,quantity"
+                ).in_("batch_id", chunk).in_("type", ["disposal", "expired"]).execute()
+            )
+            for row in (mr.data or []):
+                bid = row.get("batch_id")
+                if bid:
+                    batch_disposed[bid] += abs(int(row.get("quantity") or 0))
+
+        rows = []
+        summary = {
+            "total_batches": 0, "active_batches": 0, "expiring_soon": 0,
+            "expired_batches": 0, "depleted_batches": 0,
+            "total_on_hand": 0, "total_cost_value": 0.0,
+            "total_realized_revenue": 0.0, "total_realized_cogs": 0.0, "total_realized_profit": 0.0
+        }
+
+        for b in batches:
+            bid = b["id"]
+            iid = b.get("item_id")
+            item = item_map.get(iid, {})
+            on_hand = int(b.get("quantity_on_hand") or 0)
+            received = int(b.get("received_quantity") or 0)
+            uc = float(b.get("unit_cost") or 0)
+            exp = b.get("expiry_date")
+
+            days_to_expiry = None
+            if exp:
+                try:
+                    days_to_expiry = (date.fromisoformat(str(exp)[:10]) - today).days
+                except Exception:
+                    days_to_expiry = None
+
+            if on_hand <= 0:
+                b_status = "depleted"
+                summary["depleted_batches"] += 1
+            elif exp and str(exp)[:10] <= today_iso:
+                b_status = "expired"
+                summary["expired_batches"] += 1
+            elif exp and str(exp)[:10] <= soon_cutoff:
+                b_status = "expiring_soon"
+                summary["expiring_soon"] += 1
+                summary["active_batches"] += 1
+            else:
+                b_status = "active"
+                summary["active_batches"] += 1
+
+            summary["total_batches"] += 1
+            summary["total_on_hand"] += on_hand
+            cost_val = round(on_hand * uc, 2)
+            summary["total_cost_value"] += cost_val
+
+            tier_price = _tier_base_unit_price(tiers_by_item.get(iid, []), "selling_price")
+            sell_per_base = tier_price if tier_price is not None else float(item.get("sell_price") or 0)
+            potential_sell = round(on_hand * sell_per_base, 2)
+
+            s_info = batch_sales[bid]
+            rev = round(s_info["revenue"], 2)
+            cogs = round(s_info["cogs"], 2)
+            profit = round(rev - cogs, 2)
+            margin = round((profit / rev * 100), 2) if rev > 0 else 0.0
+            summary["total_realized_revenue"] += rev
+            summary["total_realized_cogs"] += cogs
+            summary["total_realized_profit"] += profit
+
+            if status != "all":
+                if status == "expiring" and b_status != "expiring_soon":
+                    continue
+                elif status != "expiring" and b_status != status:
+                    continue
+
+            rows.append({
+                "batch_id": bid,
+                "item_id": iid,
+                "item_name": item.get("name", "Unknown Item"),
+                "barcode": item.get("barcode"),
+                "branch_id": b.get("branch_id"),
+                "branch_name": branch_map.get(b.get("branch_id"), ""),
+                "batch_number": b.get("batch_number") or "—",
+                "expiry_date": exp,
+                "days_to_expiry": days_to_expiry,
+                "received_at": b.get("received_at"),
+                "received_quantity": received,
+                "quantity_on_hand": on_hand,
+                "sold_quantity": round(s_info["sold_base"], 2),
+                "returned_quantity": round(s_info["returned_base"], 2),
+                "disposed_quantity": batch_disposed.get(bid, 0),
+                "unit_cost": round(uc, 2),
+                "cost_value": cost_val,
+                "potential_sell_value": potential_sell,
+                "realized_revenue": rev,
+                "realized_cogs": cogs,
+                "realized_profit": profit,
+                "margin_pct": margin,
+                "status": b_status,
+            })
+
+        rows.sort(key=lambda r: (r["expiry_date"] or "9999-12-31", -r["quantity_on_hand"]))
+        summary["total_cost_value"] = round(summary["total_cost_value"], 2)
+        summary["total_realized_revenue"] = round(summary["total_realized_revenue"], 2)
+        summary["total_realized_cogs"] = round(summary["total_realized_cogs"], 2)
+        summary["total_realized_profit"] = round(summary["total_realized_profit"], 2)
+        return {"batches": rows, "summary": summary}
+    except Exception as e:
+        logger.error(f"Batch report error: {e}")
+        return {"batches": [], "summary": {}}
+
+
 @router.get("/by-branch")
 async def get_sales_by_branch(
     start_date: date = None,
