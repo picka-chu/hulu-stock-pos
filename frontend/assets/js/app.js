@@ -1977,6 +1977,12 @@ function toggleItemPharmacyMode(enabled) {
     panel.style.display = enabled ? 'block' : 'none';
     requestAnimationFrame(() => panel.classList.toggle('is-open', !!enabled));
 
+    // Retail pricing/stock lives in its own card so it can disappear cleanly
+    // when pharmacy mode is active (the pharmacy workspace owns cost, stock,
+    // expiry and batch details in that mode).
+    const retailSection = document.getElementById('retailItemFields');
+    if (retailSection) retailSection.style.display = enabled ? 'none' : '';
+
     // The pharmacy toggle lives on the Items page, not inside this dialog.
     // In pharmacy mode, hide retail-only inputs and leave the purpose-built
     // pharmacy workspace. In retail mode, hide the pharmacy workspace.
@@ -2062,8 +2068,15 @@ function updatePackagingEngine() {
     const m = getPackagingMultipliers();
     const baseLabel = unitLabel(document.getElementById('itemBaseUnit')?.value) || 'Capsules';
     const pharmaCostField = document.getElementById('pharmaPurchaseCost');
-    if (pharmaCostField && document.getElementById('itemBuyPrice')) document.getElementById('itemBuyPrice').value = pharmaCostField.value || document.getElementById('itemBuyPrice').value || 0;
-    const buyPrice = _num('itemBuyPrice', 0);
+    const itemBuyPriceField = document.getElementById('itemBuyPrice');
+    const _pharmaCostMode = isCurrentItemFormPharmacyMode();
+    // Keep the hidden retail cost field in step with the pharmacy purchase
+    // cost so the live tier-cost/margin preview is correct. Only do this in
+    // pharmacy mode; in retail mode the field is the user's own cost input.
+    if (pharmaCostField && itemBuyPriceField && _pharmaCostMode) {
+        itemBuyPriceField.value = pharmaCostField.value;
+    }
+    const buyPrice = _pharmaCostMode ? _num('pharmaPurchaseCost', 0) : _num('itemBuyPrice', 0);
     const stockUnit = document.getElementById('pharmaStockInputUnit')?.value || 'carton';
     const baseCostFromStockUnit = buyPrice / Math.max(1, getUnitMultiplier(stockUnit));
     const chain = document.getElementById('packagingChain');
@@ -2093,15 +2106,16 @@ function updatePackagingEngine() {
         const priceId = `tierSellPrice_${tier.key}`;
         const barcodeId = `tierBarcode_${tier.key}`;
         const currentPrice = document.getElementById(priceId)?.value || '';
+        const currentBarcode = document.getElementById(barcodeId)?.value || '';
         const suggested = cost > 0 ? (cost * 1.25).toFixed(2) : '';
         const sell = parseFloat(currentPrice);
         const margin = Number.isFinite(sell) && sell > 0 ? (((sell - cost) / sell) * 100) : 0;
-        const shouldShow = index < 3 || currentPrice || visibleRows.has(tier.key);
+        const shouldShow = index < 3 || currentPrice || currentBarcode || visibleRows.has(tier.key);
         return `<tr class="selling-unit-row ${shouldShow ? '' : 'is-hidden'}" data-tier-key="${esc(tier.key)}">
             <td><strong>${esc(tier.label)}</strong><small class="pharma-help">${tier.multiplier} base unit${tier.multiplier === 1 ? '' : 's'} · cost ${formatCurrency(cost || 0)}</small></td>
             <td><input type="number" id="${priceId}" class="form-input" inputmode="decimal" min="0" step="0.01" value="${esc(currentPrice)}" placeholder="${suggested}" oninput="updateTierMargin('${tier.key}')"></td>
             <td><span class="margin-badge" id="tierMargin_${tier.key}">${margin.toFixed(1)}%</span></td>
-            <td style="display:flex;gap:8px;align-items:center;"><input type="text" id="${barcodeId}" class="form-input" placeholder="Optional barcode"><button type="button" class="scan-tier-btn" onclick="scanPackagingTierBarcode('${barcodeId}')" title="Scan ${esc(tier.label)} barcode"><i class="fas fa-barcode"></i></button></td>
+            <td style="display:flex;gap:8px;align-items:center;"><input type="text" id="${barcodeId}" class="form-input" placeholder="Optional barcode" value="${esc(currentBarcode)}"><button type="button" class="scan-tier-btn" onclick="scanPackagingTierBarcode('${barcodeId}')" title="Scan ${esc(tier.label)} barcode"><i class="fas fa-barcode"></i></button></td>
         </tr>`;
     }).join('');
     const addButton = document.querySelector('.add-selling-unit');
@@ -3452,14 +3466,15 @@ async function openItemBatchesModal(itemId) {
 function openItemModal(item = null) {
     document.getElementById('itemModalTitle').textContent = item?.id ? 'Edit Item' : 'Add Item';
     const tenantSupportsPharma = isPharmaTenant();
-    const pharmaFields = document.getElementById('pharmacyItemFields');
     updateItemPagePharmacyModeControl();
     const pagePharmacyMode = isItemPharmacyModeEnabled();
     const itemLooksPharmacy = !!(item?.generic_name || item?.dosage_form || item?.strength || item?.base_unit_id);
     const pharmaMode = tenantSupportsPharma && (item ? itemLooksPharmacy : pagePharmacyMode);
-    if (pharmaFields) {
-        pharmaFields.style.display = pharmaMode ? 'block' : 'none';
-        pharmaFields.classList.toggle('is-open', pharmaMode);
+    const modalSubtitle = document.getElementById('itemModalSubtitle');
+    if (modalSubtitle) {
+        modalSubtitle.textContent = pharmaMode
+            ? 'Pharmacy item: medicine details, packing, cost and selling prices.'
+            : (item?.id ? 'Update product details, pricing and stock.' : 'Add a product to your catalogue.');
     }
     toggleItemPharmacyMode(pharmaMode);
 
@@ -3486,7 +3501,17 @@ function openItemModal(item = null) {
     clearIds.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
 
     // Small delay then set real values — autofill fires synchronously, our set fires after
+    // Stop re-applying values as soon as the user starts typing, otherwise the
+    // delayed anti-autofill passes can overwrite a cost or stock value the
+    // cashier just entered.
+    let _userTouched = false;
+    const _itemForm = document.getElementById('itemForm');
+    const _markTouched = () => { _userTouched = true; };
+    _itemForm?.addEventListener('input', _markTouched, { once: true });
+    _itemForm?.addEventListener('change', _markTouched, { once: true });
+
     const _set = () => {
+        if (_userTouched) return;
         document.getElementById('itemId').value          = item?.id || '';
         document.getElementById('itemName').value        = item?.name || '';
         document.getElementById('itemBarcode').value     = item?.barcode || '';
@@ -3555,6 +3580,16 @@ function openItemModal(item = null) {
     setTimeout(_set, 50);            // set again after 50 ms (beats Chrome autofill)
     setTimeout(_set, 200);           // set again after 200 ms (beats slow autofill)
 
+    updateItemCurrencyPrefixes();
+    ['itemBuyPrice', 'itemSellPrice'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.dataset.marginListenerAttached) {
+            el.addEventListener('input', updateItemMarginHint);
+            el.dataset.marginListenerAttached = 'true';
+        }
+    });
+    updateItemMarginHint();
+
     const preview = document.getElementById('imagePreview');
     preview.innerHTML = item?.image_url
         ? `<img src="${esc(item.image_url)}" class="w-full h-full object-cover">`
@@ -3618,11 +3653,15 @@ async function handleItemSubmit(e) {
     const _buyPrice = parseFloat(document.getElementById('itemBuyPrice').value);
     const _sellPrice = parseFloat(document.getElementById('itemSellPrice').value);
     const _qty = document.getElementById('itemStock').value.trim();
-    if (!Number.isFinite(_buyPrice) || _buyPrice < 0) { _fail('Buy price must be a number, 0 or more', 'itemBuyPrice'); return; }
-    if (!Number.isFinite(_sellPrice) || _sellPrice < 0) { _fail('Sell price must be a number, 0 or more', 'itemSellPrice'); return; }
+    const _pharmaMode = isCurrentItemFormPharmacyMode();
+    // Retail prices are validated in retail mode only. Pharmacy mode has its
+    // own cost and tier-price validation below (the retail fields are hidden).
+    if (!_pharmaMode) {
+        if (!Number.isFinite(_buyPrice) || _buyPrice < 0) { _fail('Cost price must be a number, 0 or more', 'itemBuyPrice'); return; }
+        if (!Number.isFinite(_sellPrice) || _sellPrice < 0) { _fail('Selling price must be a number, 0 or more', 'itemSellPrice'); return; }
+    }
     if (_qty !== '' && !/^\d+$/.test(_qty)) { _fail('Stock quantity must be a whole number, 0 or more', 'itemStock'); return; }
 
-    const _pharmaMode = isCurrentItemFormPharmacyMode();
     if (_pharmaMode) {
         const _pcost = parseFloat(document.getElementById('pharmaPurchaseCost')?.value);
         if (!Number.isFinite(_pcost) || _pcost < 0) { _fail('Purchase cost must be a number, 0 or more', 'pharmaPurchaseCost'); return; }
@@ -3663,8 +3702,8 @@ async function handleItemSubmit(e) {
         brand: document.getElementById('itemBrandName')?.value || document.getElementById('itemBrand')?.value || null,
         category_id: document.getElementById('itemCategory').value || null,
         supplier_id: document.getElementById('itemSupplier').value || null,
-        buy_price: _buyPrice,
-        sell_price: _sellPrice,
+        buy_price: Number.isFinite(_buyPrice) ? _buyPrice : 0,
+        sell_price: Number.isFinite(_sellPrice) ? _sellPrice : 0,
         stock_quantity: _qty === '' ? 0 : parseInt(_qty, 10),
         min_stock_level: (() => { const _m = parseInt(document.getElementById('itemMinStock').value, 10); return Number.isFinite(_m) && _m >= 0 ? _m : 0; })(),
         expiry_date: parseFlexibleDateInput(document.getElementById('itemExpiryDate').value) || null,
@@ -7111,6 +7150,29 @@ function getPharmacyMinStockQuantity() {
     const qty = _num('pharmaMinStockLevel', 0);
     const unit = document.getElementById('pharmaMinStockUnit')?.value || 'base';
     return Math.round(qty * getUnitMultiplier(unit));
+}
+
+function updateItemCurrencyPrefixes() {
+    const currency = AppState.organization?.currency || 'ETB';
+    const symbols = { USD: '$', EUR: 'EUR ', GBP: 'GBP ', KES: 'KSh ', NGN: 'NGN ', ETB: 'Br ' };
+    const symbol = symbols[currency] || `${currency} `;
+    document.querySelectorAll('#itemModal .item-money > span').forEach(el => {
+        el.textContent = symbol;
+    });
+}
+
+function updateItemMarginHint() {
+    const hint = document.getElementById('itemMarginHint');
+    if (!hint) return;
+    const cost = parseFloat(document.getElementById('itemBuyPrice')?.value);
+    const sell = parseFloat(document.getElementById('itemSellPrice')?.value);
+    if (!Number.isFinite(cost) || !Number.isFinite(sell) || sell <= 0) {
+        hint.textContent = 'Margin will appear here.';
+        return;
+    }
+    const profit = sell - cost;
+    const margin = (profit / sell) * 100;
+    hint.textContent = `${profit >= 0 ? 'Profit' : 'Loss'} ${formatCurrency(Math.abs(profit))} per unit (${margin.toFixed(1)}% margin)`;
 }
 
 function updateTierMargin(tierKey) {

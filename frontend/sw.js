@@ -16,7 +16,7 @@
  *   • Push notifs      → unchanged
  */
 
-const SW_VERSION   = 'xpos-sw-v1.4';
+const SW_VERSION   = 'xpos-sw-v1.5';
 const CACHE_SHELL  = `xpos-shell-${SW_VERSION}`;
 const CACHE_ASSETS = `xpos-assets-${SW_VERSION}`;
 const CACHE_PAGES  = `xpos-pages-${SW_VERSION}`;

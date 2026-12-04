@@ -1464,10 +1464,10 @@
                                 Low stock only
                             </label>
                         </div>
-                        <div id="itemsPagePharmacyModeWrap" style="display:none;align-items:center;gap:12px;margin-left:auto;margin-right:8px;padding:8px 12px;border:1px solid #e2e8f0;border-radius:999px;background:#fff;box-shadow:0 8px 24px rgba(15,23,42,.04);">
+                        <div id="itemsPagePharmacyModeWrap" style="display:none;align-items:center;gap:12px;margin-left:auto;margin-right:8px;padding:8px 12px;border:1px solid var(--border);border-radius:999px;background:var(--surface);box-shadow:var(--shadow-sm);">
                             <div style="line-height:1.15;">
-                                <div style="font-weight:800;color:#111827;font-size:13px;white-space:nowrap;">Pharmacy Mode</div>
-                                <div style="font-size:11px;color:#64748b;white-space:nowrap;">Controls the Add Item form</div>
+                                <div style="font-weight:800;color:var(--text-1);font-size:13px;white-space:nowrap;">Pharmacy Mode</div>
+                                <div style="font-size:11px;color:var(--text-2);white-space:nowrap;">Controls the Add Item form</div>
                             </div>
                             <label class="pharma-switch" for="itemsPagePharmacyModeEnabled" title="Toggle pharmacy item fields">
                                 <input type="checkbox" id="itemsPagePharmacyModeEnabled" onchange="setItemPagePharmacyMode(this.checked)">
@@ -2552,177 +2552,432 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
     
     <!-- Item Modal -->
     <div id="itemModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3 class="modal-title" id="itemModalTitle">Add Item</h3>
+        <div class="modal-content item-modal">
+            <style>
+                /* Add / Edit Item dialog */
+                .item-modal { max-width: 960px; }
+                .item-modal-header { align-items: flex-start; }
+                .item-modal-heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
+                .item-modal-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); box-shadow: 0 8px 20px rgba(var(--primary-shadow), .28); flex: 0 0 auto; }
+                .item-modal-subtitle { margin: 2px 0 0; font-size: 12px; color: var(--text-2); }
+                .item-modal-body { display: flex; flex-direction: column; gap: 14px; background: var(--bg); }
+                .item-section { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: var(--shadow-sm); }
+                .item-section-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+                .item-section-icon { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--primary-ultra); color: var(--primary-dark); flex: 0 0 auto; font-size: 13px; }
+                .item-section-head h4 { margin: 0; font-size: 14px; font-weight: 800; color: var(--text-1); }
+                .item-section-head p { margin: 2px 0 0; font-size: 12px; color: var(--text-2); }
+                .item-media-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 18px; align-items: start; }
+                .item-image-col { display: flex; flex-direction: column; gap: 8px; }
+                .item-image-preview { width: 120px; height: 120px; border-radius: 14px; border: 2px dashed var(--border); background: var(--bg); display: grid; place-items: center; overflow: hidden; }
+                .item-image-preview img { width: 100%; height: 100%; object-fit: cover; }
+                .item-media-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+                .item-identity-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+                .item-span-2 { grid-column: span 2; }
+                .item-input-with-actions { display: flex; gap: 6px; align-items: stretch; }
+                .item-input-with-actions .form-input { flex: 1; min-width: 0; }
+                .item-scan-btn, .item-ai-btn { border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; min-height: 40px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; background: var(--surface); color: var(--text-1); }
+                .item-ai-btn { border-color: transparent; color: #fff; background: linear-gradient(135deg, #8b5cf6, #6366f1); }
+                .item-scan-btn:hover { border-color: var(--primary); color: var(--primary-dark); }
+                .item-price-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+                .item-money { position: relative; }
+                .item-money > span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 700; color: var(--text-3); pointer-events: none; }
+                .item-money .form-input { padding-left: 42px; font-weight: 700; }
+                .item-help { display: block; margin-top: 4px; font-size: 11px; line-height: 1.35; color: var(--text-2); }
+                .item-check { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--text-2); cursor: pointer; }
+                .req { color: var(--danger); }
+                .item-threshold { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 8px; }
+                .item-price-grid #itemMinStock, .item-threshold #pharmaMinStockLevel { font-size: 1rem; font-weight: 700; }
+                .item-modal-footer { position: sticky; bottom: 0; z-index: 2; }
+                @media (max-width: 640px) {
+                    .item-media-row { grid-template-columns: 1fr; }
+                    .item-image-col { flex-direction: row; align-items: center; flex-wrap: wrap; }
+                    .item-image-preview { width: 84px; height: 84px; }
+                    .item-identity-grid, .item-price-grid { grid-template-columns: 1fr; }
+                    .item-span-2 { grid-column: auto; }
+                    .item-threshold { grid-template-columns: 1fr; }
+                }
+
+                /* Pharmacy workspace */
+                .pharma-panel { overflow: hidden; max-height: 0; opacity: 0; transform: translateY(-6px); transition: max-height .35s ease, opacity .22s ease, transform .22s ease; border: 1px solid var(--primary-light); border-radius: 18px; background: linear-gradient(180deg, var(--primary-ultra) 0%, var(--surface) 46%); box-shadow: var(--shadow); padding: 0 18px; }
+                .pharma-panel.is-open { max-height: 12000px; opacity: 1; transform: translateY(0); padding: 18px; }
+                .pharma-switch { display: inline-flex; align-items: center; cursor: pointer; user-select: none; }
+                .pharma-switch input { display: none; }
+                .pharma-switch-track { width: 54px; height: 30px; border-radius: 999px; background: var(--border); display: inline-flex; align-items: center; padding: 3px; transition: background .2s ease, box-shadow .2s ease; }
+                .pharma-switch-thumb { width: 24px; height: 24px; border-radius: 999px; background: #fff; box-shadow: 0 2px 8px rgba(15,23,42,.25); transition: transform .2s ease; }
+                .pharma-switch input:checked + .pharma-switch-track { background: var(--primary); box-shadow: 0 0 0 4px rgba(37,99,235,.12); }
+                .pharma-switch input:checked + .pharma-switch-track .pharma-switch-thumb { transform: translateX(24px); }
+                .pharma-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid var(--primary-light); border-radius: 16px; background: linear-gradient(135deg, var(--primary-ultra), var(--surface)); }
+                .pharma-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--primary-dark); }
+                .pharma-hero h4 { margin: 6px 0 0; font-size: 18px; font-weight: 800; color: var(--text-1); }
+                .pharma-hero p { margin: 5px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-2); }
+                .pharma-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; color: var(--primary-dark); background: var(--primary-ultra); border: 1px solid var(--primary-light); padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+                .pharma-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-top: 14px; box-shadow: var(--shadow-sm); }
+                .pharma-card-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+                .pharma-card-title strong { display: block; font-size: 14px; font-weight: 800; color: var(--text-1); }
+                .pharma-card-title span { display: block; color: var(--text-2); font-size: 12px; margin-top: 2px; }
+                .pharma-grid { display: grid; gap: 12px 14px; }
+                .pharma-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                .pharma-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+                .pharma-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+                .pharma-help { display: block; color: var(--text-2); font-size: 11px; margin-top: 5px; line-height: 1.35; }
+                .rx-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+                .rx-choice label { display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border); border-radius: 10px; padding: 9px; background: var(--bg); font-weight: 700; color: var(--text-2); cursor: pointer; }
+                .rx-choice input { accent-color: var(--primary); }
+                .rx-choice label:has(input:checked) { background: var(--primary-ultra); border-color: var(--primary); color: var(--primary-dark); }
+                .pack-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; background: var(--bg); border: 1px dashed var(--border); border-radius: 12px; color: var(--text-2); font-size: 13px; margin-top: 12px; }
+                .pack-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 6px 10px; font-weight: 700; color: var(--text-1); }
+                .pack-arrow { color: var(--primary); font-weight: 800; }
+                .tier-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+                .tier-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); text-align: left; padding: 0 8px; }
+                .tier-table td { background: var(--bg); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 8px; }
+                .tier-table td:first-child { border-left: 1px solid var(--border); border-radius: 10px 0 0 10px; }
+                .tier-table td:last-child { border-right: 1px solid var(--border); border-radius: 0 10px 10px 0; }
+                .margin-badge { display: inline-flex; min-width: 54px; justify-content: center; border-radius: 999px; padding: 4px 8px; font-size: 11px; font-weight: 800; background: var(--primary-ultra); color: var(--primary-dark); }
+                .scan-tier-btn { border: 1px solid var(--border); background: var(--surface); color: var(--primary-dark); border-radius: 9px; width: 34px; height: 34px; cursor: pointer; }
+                .scan-tier-btn:hover { background: var(--primary-ultra); border-color: var(--primary); }
+                .selling-unit-row.is-hidden { display: none; }
+                .add-selling-unit { margin-top: 8px; border: 1px dashed var(--primary); background: var(--primary-ultra); color: var(--primary-dark); border-radius: 10px; padding: 9px 12px; font-weight: 700; cursor: pointer; }
+                .pharma-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+                .pharma-summary-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+                .pharma-summary-tile.accent { background: var(--primary-ultra); border-color: var(--primary-light); }
+                .pharma-summary-label { font-size: 11px; color: var(--text-2); text-transform: uppercase; font-weight: 800; letter-spacing: .04em; }
+                .pharma-summary-value { font-size: 20px; color: var(--text-1); font-weight: 800; margin-top: 4px; }
+                .pharma-table-wrap { overflow-x: auto; }
+                @media (max-width: 768px) {
+                    .pharma-grid-2, .pharma-grid-3, .pharma-grid-4, .pharma-summary { grid-template-columns: 1fr; }
+                    .pharma-hero { flex-direction: column; }
+                }
+                .dark .pharma-panel { background: linear-gradient(180deg, rgba(37,99,235,.12) 0%, var(--surface) 46%); }
+                .dark .pharma-hero { background: linear-gradient(135deg, rgba(37,99,235,.16), var(--surface)); }
+                .dark .pharma-summary-tile.accent, .dark .margin-badge, .dark .pharma-pill, .dark .item-section-icon { background: rgba(37,99,235,.18); }
+                .dark .item-section-icon { color: #bfdbfe; }
+                .dark .pharma-summary-tile.accent { border-color: rgba(96,165,250,.35); }
+                .dark .pharma-eyebrow, .dark .pharma-pill, .dark .margin-badge { color: #bfdbfe; }
+                .dark .rx-choice label:has(input:checked) { background: rgba(37,99,235,.18); border-color: var(--primary); color: #bfdbfe; }
+                .dark .add-selling-unit { background: rgba(37,99,235,.16); color: #bfdbfe; }
+                .dark .tier-table td, .dark .pack-chain, .dark .item-image-preview { background: var(--surface-raised); }
+                .dark .item-scan-btn { background: var(--surface-raised); color: var(--text-1); }
+            </style>
+
+            <div class="modal-header item-modal-header">
+                <div class="item-modal-heading">
+                    <div class="item-modal-icon"><i class="fas fa-box-open"></i></div>
+                    <div>
+                        <h3 class="modal-title" id="itemModalTitle">Add Item</h3>
+                        <p class="item-modal-subtitle" id="itemModalSubtitle">Add a product to your catalogue.</p>
+                    </div>
+                </div>
                 <button class="modal-close" onclick="closeModal('itemModal')">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
+
             <form id="itemForm" autocomplete="off">
-                <div class="modal-body">
+                <div class="modal-body item-modal-body">
                     <input type="hidden" id="itemId">
-                    
-                    <!-- Image Upload -->
-                    <div class="form-group">
-                        <label class="form-label">Product Image</label>
-                        <div class="flex items-center gap-4">
-                            <div id="imagePreview" class="w-24 h-24 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden border-2 border-dashed border-gray-300">
-                                <i class="fas fa-image text-gray-400 text-2xl"></i>
-                            </div>
+
+                    <!-- Product details -->
+                    <section class="item-section">
+                        <div class="item-section-head">
+                            <div class="item-section-icon"><i class="fas fa-tag"></i></div>
                             <div>
+                                <h4>Product details</h4>
+                                <p>Name, barcode and where this product belongs.</p>
+                            </div>
+                        </div>
+                        <div class="item-media-row">
+                            <div class="item-image-col">
+                                <div id="imagePreview" class="item-image-preview">
+                                    <i class="fas fa-image text-gray-400 text-2xl"></i>
+                                </div>
                                 <input type="file" id="itemImage" accept="image/*" class="hidden">
-                                <label for="itemImage" class="btn btn-secondary btn-sm">
-                                    <i class="fas fa-upload"></i> Upload
-                                </label>
-                                <button type="button" id="cameraBtn" class="btn btn-secondary btn-sm ml-2" onclick="openCamera()">
-                                    <i class="fas fa-camera"></i> Camera
-                                </button>
+                                <div class="item-media-actions">
+                                    <label for="itemImage" class="btn btn-secondary btn-sm">
+                                        <i class="fas fa-upload"></i> Upload
+                                    </label>
+                                    <button type="button" id="cameraBtn" class="btn btn-secondary btn-sm">
+                                        <i class="fas fa-camera"></i> Camera
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="item-identity-grid">
+                                <div class="form-group item-span-2">
+                                    <label class="form-label" for="itemName">Product name <span class="req">*</span></label>
+                                    <input type="text" id="itemName" name="xpos_item_nm" class="form-input" placeholder="e.g. Paracetamol 500mg Tablets" required autocomplete="new-password">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="itemBrand">Brand</label>
+                                    <input type="text" id="itemBrand" name="xpos_item_brand" class="form-input" placeholder="Retail brand or manufacturer" autocomplete="off">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="itemBarcode">Barcode</label>
+                                    <div class="item-input-with-actions">
+                                        <input type="text" id="itemBarcode" name="xpos_item_bc" class="form-input" placeholder="Scan or type barcode" autocomplete="new-password">
+                                        <button type="button" class="item-scan-btn" onclick="openScanner('item')" title="Scan barcode with camera">
+                                            <i class="fas fa-barcode"></i> Scan
+                                        </button>
+                                        <button type="button" class="item-ai-btn" onclick="openAIScan('item')" title="AI scan - read the product label and fill this form">
+                                            <i class="fas fa-magic"></i> AI
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="itemCategory">Category</label>
+                                    <select id="itemCategory" name="xpos_item_cat" class="form-select" autocomplete="off">
+                                        <option value="">Select Category</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="itemSupplier">Supplier</label>
+                                    <select id="itemSupplier" name="xpos_item_sup" class="form-select" autocomplete="off">
+                                        <option value="">Select Supplier</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Retail pricing, stock and batch (hidden in pharmacy mode) -->
+                    <section class="item-section" id="retailItemFields">
+                        <div class="item-section-head">
+                            <div class="item-section-icon"><i class="fas fa-coins"></i></div>
+                            <div>
+                                <h4>Pricing &amp; stock</h4>
+                                <p>Set what you paid, what you charge and when to reorder.</p>
+                            </div>
+                        </div>
+                        <div class="item-price-grid">
+                            <div class="form-group">
+                                <label class="form-label" for="itemBuyPrice">Cost price <span class="req">*</span></label>
+                                <div class="item-money">
+                                    <span>$</span>
+                                    <input type="number" id="itemBuyPrice" name="xpos_item_bp" class="form-input" step="0.01" min="0" placeholder="0.00" required autocomplete="off">
+                                </div>
+                                <small class="item-help">What you pay per unit.</small>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="itemSellPrice">Selling price <span class="req">*</span></label>
+                                <div class="item-money">
+                                    <span>$</span>
+                                    <input type="number" id="itemSellPrice" name="xpos_item_sp" class="form-input" step="0.01" min="0" placeholder="0.00" required autocomplete="off">
+                                </div>
+                                <small class="item-help" id="itemMarginHint">Margin will appear here.</small>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="itemStock">Stock quantity</label>
+                                <input type="number" id="itemStock" name="xpos_item_stk" class="form-input" min="0" step="1" value="0" placeholder="0" autocomplete="off">
+                                <small class="item-help">Units currently on hand.</small>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="itemMinStock">Low-stock alert</label>
+                                <input type="number" id="itemMinStock" name="xpos_item_msk" class="form-input" min="0" step="1" value="10" placeholder="10" autocomplete="off">
+                                <small class="item-help">Warn when stock drops to this level.</small>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="itemExpiryDate">Expiry date</label>
+                                <input type="text" id="itemExpiryDate" name="xpos_item_exp" class="form-input" placeholder="DD-MM-YYYY" inputmode="numeric" autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="itemBatchNumber">Batch / lot number</label>
+                                <input type="text" id="itemBatchNumber" name="xpos_item_btn" class="form-input" placeholder="e.g. LOTX12345" autocomplete="new-password">
+                                <label class="item-check"><input type="checkbox" id="itemAutoBatch"> Auto-generate batch number</label>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Pharmacy workspace -->
+                    <div id="pharmacyItemFields" class="pharma-panel" style="display:none;">
+                        <div class="pharma-hero">
+                            <div>
+                                <span class="pharma-eyebrow"><i class="fas fa-prescription-bottle-medical"></i> Pharmacy mode</span>
+                                <h4>Medicine setup</h4>
+                                <p>Add the medicine, define how it is packed, then set the cost and selling prices. Fields marked <span class="req">*</span> are required.</p>
+                            </div>
+                            <span class="pharma-pill"><i class="fas fa-pills"></i> Pharmacy</span>
+                        </div>
+
+                        <div class="pharma-card">
+                            <div class="pharma-card-title">
+                                <div><strong>1. Medicine details</strong><span>Identify the product and its form.</span></div>
+                            </div>
+                            <div class="pharma-grid pharma-grid-3">
+                                <div class="form-group">
+                                    <label class="form-label" for="itemBrandName">Manufacturer</label>
+                                    <input type="text" id="itemBrandName" class="form-input" placeholder="e.g. GSK, Pfizer" autocomplete="off">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="itemDosageForm">Dosage form</label>
+                                    <select id="itemDosageForm" class="form-select">
+                                        <option value="">Select form</option>
+                                        <option value="tablet">Tablet</option>
+                                        <option value="capsule">Capsule</option>
+                                        <option value="syrup">Syrup</option>
+                                        <option value="suspension">Suspension</option>
+                                        <option value="solution">Solution</option>
+                                        <option value="powder">Powder</option>
+                                        <option value="injection">Injection</option>
+                                        <option value="ampoule">Ampoule</option>
+                                        <option value="cream">Cream</option>
+                                        <option value="ointment">Ointment</option>
+                                        <option value="suppository">Suppository</option>
+                                        <option value="sachet">Sachet</option>
+                                        <option value="drops">Drops</option>
+                                        <option value="inhaler">Inhaler</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Controlled substance</label>
+                                    <div class="rx-choice">
+                                        <label><input type="radio" name="rxRequired" id="itemControlledSubstanceYes" value="yes"> Yes</label>
+                                        <label><input type="radio" name="rxRequired" id="itemControlledSubstanceNo" value="no" checked> No</label>
+                                    </div>
+                                    <small class="pharma-help">Narcotics / controlled medicines flag - not a general prescription marker.</small>
+                                    <input type="checkbox" id="itemControlledSubstance" style="display:none;">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="itemGenericName">Generic / chemical name</label>
+                                    <input type="text" id="itemGenericName" class="form-input" placeholder="e.g. Paracetamol" autocomplete="off">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="itemStrength">Strength</label>
+                                    <input type="text" id="itemStrength" class="form-input" placeholder="e.g. 500mg" autocomplete="off">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pharma-card">
+                            <div class="pharma-card-title">
+                                <div><strong>2. Packing &amp; units</strong><span id="pharmaUnitsTitleHelp">How the medicine is counted and sold.</span></div>
+                            </div>
+                            <div class="pharma-grid pharma-grid-4">
+                                <div class="form-group">
+                                    <label class="form-label" for="itemBaseUnit">Base unit</label>
+                                    <select id="itemBaseUnit" class="form-select"></select>
+                                    <small class="pharma-help" id="itemBaseUnitHelp">Smallest unit for this medicine.</small>
+                                </div>
+                                <div class="form-group" id="packUnitsPerStripGroup">
+                                    <label class="form-label" id="packUnitsPerStripLabel" for="packUnitsPerStrip">+ Strip conversion</label>
+                                    <input type="number" id="packUnitsPerStrip" class="form-input" min="1" step="1" value="10">
+                                    <small class="pharma-help" id="packUnitsPerStripHelp">Base units in 1 strip.</small>
+                                </div>
+                                <div class="form-group" id="packStripsPerBoxGroup">
+                                    <label class="form-label" id="packStripsPerBoxLabel" for="packStripsPerBox">+ Box conversion</label>
+                                    <input type="number" id="packStripsPerBox" class="form-input" min="1" step="1" value="10">
+                                    <small class="pharma-help" id="packStripsPerBoxHelp">Lower units in 1 box.</small>
+                                </div>
+                                <div class="form-group" id="packBoxesPerCartonGroup">
+                                    <label class="form-label" id="packBoxesPerCartonLabel" for="packBoxesPerCarton">+ Carton conversion</label>
+                                    <input type="number" id="packBoxesPerCarton" class="form-input" min="1" step="1" value="20">
+                                    <small class="pharma-help" id="packBoxesPerCartonHelp">Boxes in 1 carton.</small>
+                                </div>
+                            </div>
+                            <div class="pack-chain" id="packagingChain"></div>
+                        </div>
+
+                        <div class="pharma-card">
+                            <div class="pharma-card-title">
+                                <div><strong>3. Cost &amp; stock</strong><span>What you paid and how much you received.</span></div>
+                            </div>
+                            <div class="pharma-grid pharma-grid-2">
+                                <div class="form-group">
+                                    <label class="form-label" for="pharmaStockInputUnit">Purchase unit</label>
+                                    <select id="pharmaStockInputUnit" class="form-select">
+                                        <option value="box">Box</option>
+                                        <option value="strip">Strip</option>
+                                        <option value="base">Base unit</option>
+                                        <option value="carton">Carton</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="itemReceivedQty">Quantity received</label>
+                                    <input type="number" id="itemReceivedQty" class="form-input" min="0" step="1" value="0" placeholder="e.g. 20">
+                                    <small class="pharma-help">In the purchase unit selected above.</small>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="pharmaPurchaseCost">Cost per purchase unit <span class="req">*</span></label>
+                                    <div class="item-money">
+                                        <span>$</span>
+                                        <input type="number" id="pharmaPurchaseCost" class="form-input" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 600.00">
+                                    </div>
+                                    <small class="pharma-help" id="buyingPriceHelp">Price for the selected purchase unit.</small>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="pharmaMinStockLevel">Low-stock alert</label>
+                                    <div class="item-threshold">
+                                        <input type="number" id="pharmaMinStockLevel" class="form-input" min="0" step="1" value="10" placeholder="10">
+                                        <select id="pharmaMinStockUnit" class="form-select">
+                                            <option value="base">Base</option>
+                                            <option value="strip">Strip</option>
+                                            <option value="box">Box</option>
+                                            <option value="carton">Carton</option>
+                                        </select>
+                                    </div>
+                                    <small class="pharma-help">Warn when stock reaches this level.</small>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="pharmaBatchNumber">Batch number</label>
+                                    <input type="text" id="pharmaBatchNumber" class="form-input" placeholder="e.g. LOTX12345" autocomplete="off">
+                                    <label class="item-check"><input type="checkbox" id="pharmaAutoBatch"> Auto-generate batch number</label>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="pharmaExpiryDate">Expiry date <span class="req">*</span></label>
+                                    <input type="text" id="pharmaExpiryDate" class="form-input" placeholder="DD-MM-YYYY" inputmode="numeric" autocomplete="off">
+                                    <small class="pharma-help">Required in pharmacy mode.</small>
+                                </div>
+                            </div>
+                            <input type="hidden" id="itemPurchaseUnit">
+                            <input type="hidden" id="itemSaleUnit">
+                            <input type="hidden" id="itemPurchaseMultiplier" value="1">
+                            <input type="hidden" id="itemSaleMultiplier" value="1">
+                        </div>
+
+                        <div class="pharma-card">
+                            <div class="pharma-card-title">
+                                <div><strong>4. Selling prices</strong><span>Set a price for each unit you sell. Leave a row blank to skip it.</span></div>
+                            </div>
+                            <div class="pharma-table-wrap">
+                                <table class="tier-table">
+                                    <thead>
+                                        <tr><th>Unit</th><th>Price</th><th>Margin</th><th>Barcode</th></tr>
+                                    </thead>
+                                    <tbody id="packagingTierRows"></tbody>
+                                </table>
+                            </div>
+                            <button type="button" class="add-selling-unit" onclick="showNextSellingUnitRow()">
+                                <i class="fas fa-plus"></i> Add selling unit
+                            </button>
+                        </div>
+
+                        <div class="pharma-summary">
+                            <div class="pharma-summary-tile">
+                                <div class="pharma-summary-label">Base-unit cost</div>
+                                <div class="pharma-summary-value" id="pharmaSummaryBaseCost">-</div>
+                            </div>
+                            <div class="pharma-summary-tile">
+                                <div class="pharma-summary-label">Initial stock in base units</div>
+                                <div class="pharma-summary-value" id="pharmaSummaryBaseStock">0</div>
+                            </div>
+                            <div class="pharma-summary-tile accent">
+                                <div class="pharma-summary-label">Low-stock threshold</div>
+                                <div class="pharma-summary-value" id="pharmaSummaryThreshold">10</div>
                             </div>
                         </div>
                     </div>
-                    
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="form-group md:col-span-2">
-                            <label class="form-label">Name *</label>
-                            <input type="text" id="itemName" name="xpos_item_nm" class="form-input" required autocomplete="new-password">
+
+                    <!-- Description -->
+                    <section class="item-section">
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label class="form-label" for="itemDescription">Description</label>
+                            <textarea id="itemDescription" name="xpos_item_dsc" class="form-input" rows="2" placeholder="Optional notes about this product" autocomplete="off"></textarea>
                         </div>
-                        <div class="form-group md:col-span-2">
-                            <label class="form-label">Brand Name</label>
-                            <input type="text" id="itemBrand" name="xpos_item_brand" class="form-input" placeholder="Retail brand or manufacturer" autocomplete="off">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Barcode</label>
-                            <div style="display:flex;gap:8px;align-items:center;">
-                                <input type="text" id="itemBarcode" name="xpos_item_bc" class="form-input" style="flex:1;" placeholder="Scan or type barcode" autocomplete="new-password">
-                                <button type="button" onclick="openScanner('item')"
-                                        title="Scan barcode with camera"
-                                        style="padding:8px 12px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));
-                                               color:var(--on-primary);border:none;border-radius:8px;cursor:pointer;
-                                               font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:5px;">
-                                    <i class="fas fa-barcode"></i> Scan
-                                </button>
-                                <button type="button" onclick="openAIScan('item')"
-                                        title="AI scan — read the product label and fill this form"
-                                        style="padding:8px 12px;background:linear-gradient(135deg,#8b5cf6,#6366f1);
-                                               color:#fff;border:none;border-radius:8px;cursor:pointer;
-                                               font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:5px;">
-                                    <i class="fas fa-magic"></i> AI
-                                </button>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Category</label>
-                            <select id="itemCategory" name="xpos_item_cat" class="form-select" autocomplete="off">
-                                <option value="">Select Category</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Supplier</label>
-                            <select id="itemSupplier" name="xpos_item_sup" class="form-select" autocomplete="off">
-                                <option value="">Select Supplier</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Buy Price *</label>
-                            <input type="number" id="itemBuyPrice" name="xpos_item_bp" class="form-input" step="0.01" min="0" required autocomplete="off">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Sell Price *</label>
-                            <input type="number" id="itemSellPrice" name="xpos_item_sp" class="form-input" step="0.01" min="0" required autocomplete="off">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Stock Quantity</label>
-                            <input type="number" id="itemStock" name="xpos_item_stk" class="form-input" min="0" step="1" value="0" autocomplete="off">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Min Stock Level</label>
-                            <input type="number" id="itemMinStock" name="xpos_item_msk" class="form-input" min="0" step="1" value="10" autocomplete="off">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Expiry Date</label>
-                            <input type="text" id="itemExpiryDate" name="xpos_item_exp" class="form-input" placeholder="DD-MM-YYYY" inputmode="numeric" autocomplete="off">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Batch Number</label>
-                            <input type="text" id="itemBatchNumber" name="xpos_item_btn" class="form-input" placeholder="LOTX12345-20-06-2026" autocomplete="new-password"><label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:var(--text-secondary);"><input type="checkbox" id="itemAutoBatch"> Auto batch number</label>
-                        </div>
-                        <div id="pharmacyItemFields" class="md:col-span-2 pharma-panel" style="display:none;">
-                            <style>
-                                .pharma-panel{overflow:hidden;max-height:0;opacity:0;transform:translateY(-6px);transition:max-height .35s ease,opacity .22s ease,transform .22s ease;border:1px solid #dbeafe;border-radius:22px;background:linear-gradient(180deg,#f8fbff 0%,#fff 48%);box-shadow:0 20px 50px rgba(15,23,42,.08)}
-                                .pharma-panel.is-open{max-height:4200px;opacity:1;transform:translateY(0);padding:18px}
-                                .pharma-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:16px;border:1px solid #bfdbfe;border-radius:18px;background:linear-gradient(135deg,#eff6ff,#fff)}
-                                .pharma-hero h4{margin:0;color:#0f172a;font-size:18px;font-weight:950}.pharma-hero p{margin:5px 0 0;color:#475569;font-size:12px;line-height:1.45}.pharma-pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:900;color:#1d4ed8;background:#dbeafe;border:1px solid #bfdbfe;padding:6px 10px;border-radius:999px;white-space:nowrap}
-                                .pharma-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.pharma-step{display:flex;gap:9px;align-items:center;padding:10px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;color:#475569;font-size:12px;font-weight:800}.pharma-step b{display:grid;place-items:center;width:24px;height:24px;border-radius:999px;background:#2563eb;color:#fff;font-size:11px;flex:0 0 auto}
-                                .pharma-card{background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:16px;margin-top:14px;box-shadow:0 10px 24px rgba(15,23,42,.04)}
-                                .pharma-card-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;color:#111827}.pharma-card-title strong{display:block;font-size:14px;font-weight:950}.pharma-card-title span{display:block;color:#64748b;font-size:12px;margin-top:2px}
-                                .pharma-help{display:block;color:#64748b;font-size:11px;margin-top:5px;line-height:1.35}.pharma-switch{display:inline-flex;align-items:center;cursor:pointer;user-select:none}.pharma-switch input{display:none}.pharma-switch-track{width:54px;height:30px;border-radius:999px;background:#cbd5e1;display:inline-flex;align-items:center;padding:3px;transition:background .2s ease,box-shadow .2s ease}.pharma-switch-thumb{width:24px;height:24px;border-radius:999px;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.25);transition:transform .2s ease}.pharma-switch input:checked+.pharma-switch-track{background:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.12)}.pharma-switch input:checked+.pharma-switch-track .pharma-switch-thumb{transform:translateX(24px)}
-                                .rx-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rx-choice label{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #dbe3ef;border-radius:12px;padding:10px;background:#f8fafc;font-weight:900;color:#334155;cursor:pointer}.rx-choice input{accent-color:#2563eb}.rx-choice label:has(input:checked){background:#eff6ff;border-color:#2563eb;color:#1d4ed8}
-                                .unit-builder{display:grid;grid-template-columns:minmax(150px,1fr) 60px minmax(150px,1fr);gap:10px;align-items:center}.unit-tile{border:1px solid #dbe3ef;background:#fff;border-radius:16px;padding:12px;text-align:center;font-weight:950;color:#0f172a}.unit-tile small{display:block;margin-top:4px;color:#64748b;font-weight:700}.unit-arrow{display:grid;place-items:center;color:#2563eb;font-weight:950}.unit-arrow strong{display:block;border-radius:999px;background:#dbeafe;padding:4px 9px;color:#1d4ed8}
-                                .pack-chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:14px;color:#334155;font-size:13px}.pack-chip{background:#fff;border:1px solid #dbe3ef;border-radius:999px;padding:6px 10px;font-weight:800;color:#111827}.pack-arrow{color:#2563eb;font-weight:900}
-                                .tier-table{width:100%;border-collapse:separate;border-spacing:0 8px}.tier-table th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#64748b;text-align:left;padding:0 8px}.tier-table td{background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:8px}.tier-table td:first-child{border-left:1px solid #e2e8f0;border-radius:12px 0 0 12px}.tier-table td:last-child{border-right:1px solid #e2e8f0;border-radius:0 12px 12px 0}.margin-badge{display:inline-flex;min-width:54px;justify-content:center;border-radius:999px;padding:4px 8px;font-size:11px;font-weight:800;background:#e0f2fe;color:#0369a1}.scan-tier-btn{border:1px solid #cbd5e1;background:#fff;color:#2563eb;border-radius:10px;width:34px;height:34px;cursor:pointer}.scan-tier-btn:hover{background:#eff6ff;border-color:#2563eb}.selling-unit-row.is-hidden{display:none}.add-selling-unit{margin-top:8px;border:1px dashed #2563eb;background:#eff6ff;color:#1d4ed8;border-radius:12px;padding:9px 12px;font-weight:900;cursor:pointer}
-                                @media(max-width:768px){.pharma-steps{grid-template-columns:1fr}.unit-builder{grid-template-columns:1fr}.unit-arrow{transform:rotate(90deg)}}
-                            </style>
-                            <div class="pharma-hero">
-                                <div><h4>Simple Pharmacy Item Setup</h4><p>Fill one clear medicine flow: basic details, units, purchase stock, then selling prices per unit.</p></div>
-                                <span class="pharma-pill"><i class="fas fa-prescription-bottle-medical"></i> PHARMACY MODE</span>
-                            </div>
-                            <div class="pharma-steps"><div class="pharma-step"><b>1</b> Basic Information</div><div class="pharma-step"><b>2</b> Units & conversions</div><div class="pharma-step"><b>3</b> Purchase details</div><div class="pharma-step"><b>4</b> Selling prices</div></div>
-                            <div class="pharma-card">
-                                <div class="pharma-card-title"><div><strong>Basic Information</strong><span>What medicine is this?</span></div></div>
-                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                    <div class="form-group"><label class="form-label">Manufacturer</label><input type="text" id="itemBrandName" class="form-input" placeholder="e.g. GSK, Pfizer" autocomplete="off"></div>
-                                    <div class="form-group"><label class="form-label">Dosage Form</label><select id="itemDosageForm" class="form-select"><option value="">Select form</option><option value="tablet">Tablet</option><option value="capsule">Capsule</option><option value="syrup">Syrup</option><option value="suspension">Suspension</option><option value="solution">Solution</option><option value="powder">Powder</option><option value="injection">Injection</option><option value="ampoule">Ampoule</option><option value="cream">Cream</option><option value="ointment">Ointment</option><option value="suppository">Suppository</option><option value="sachet">Sachet</option><option value="drops">Drops</option><option value="inhaler">Inhaler</option></select></div>
-                                    <div class="form-group"><label class="form-label">Controlled Substance</label><div class="rx-choice"><label><input type="radio" name="rxRequired" id="itemControlledSubstanceYes" value="yes"> Yes</label><label><input type="radio" name="rxRequired" id="itemControlledSubstanceNo" value="no" checked> No</label></div><small class="pharma-help">Narcotics / controlled medicines flag — not a general prescription marker.</small><input type="checkbox" id="itemControlledSubstance" style="display:none;"></div>
-                                    <div class="form-group"><label class="form-label">Generic / Chemical Name</label><input type="text" id="itemGenericName" class="form-input" placeholder="e.g. Paracetamol" autocomplete="off"></div>
-                                    <div class="form-group"><label class="form-label">Strength</label><input type="text" id="itemStrength" class="form-input" placeholder="e.g. 500mg" autocomplete="off"></div>
-                                </div>
-                            </div>
-                            <div class="pharma-card">
-                                <div class="pharma-card-title"><div><strong>Units</strong><span id="pharmaUnitsTitleHelp">Build units exactly how users understand stock for this medicine type.</span></div></div>
-                                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                                    <div class="form-group"><label class="form-label">Base Unit</label><select id="itemBaseUnit" class="form-select"></select><small class="pharma-help" id="itemBaseUnitHelp">Smallest unit for this medicine.</small></div>
-                                    <div class="form-group" id="packUnitsPerStripGroup"><label class="form-label" id="packUnitsPerStripLabel">+ Strip Conversion</label><input type="number" id="packUnitsPerStrip" class="form-input" min="1" step="1" value="10"><small class="pharma-help" id="packUnitsPerStripHelp">Base units in 1 strip.</small></div>
-                                    <div class="form-group" id="packStripsPerBoxGroup"><label class="form-label" id="packStripsPerBoxLabel">+ Box Conversion</label><input type="number" id="packStripsPerBox" class="form-input" min="1" step="1" value="10"><small class="pharma-help" id="packStripsPerBoxHelp">Lower units in 1 box.</small></div>
-                                    <div class="form-group" id="packBoxesPerCartonGroup"><label class="form-label" id="packBoxesPerCartonLabel">+ Carton Conversion</label><input type="number" id="packBoxesPerCarton" class="form-input" min="1" step="1" value="20"><small class="pharma-help" id="packBoxesPerCartonHelp">Boxes in 1 carton.</small></div>
-                                </div>
-                                <div class="pack-chain" id="packagingChain"></div>
-                            </div>
-                            <div class="pharma-card">
-                                <div class="pharma-card-title"><div><strong>Purchase Details</strong><span>How this batch was bought and received.</span></div></div>
-                                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                                    <div class="form-group"><label class="form-label">Purchase Unit</label><select id="pharmaStockInputUnit" class="form-select"><option value="box">Box</option><option value="strip">Strip</option><option value="base">Base Unit</option><option value="carton">Carton</option></select></div>
-                                    <div class="form-group"><label class="form-label">Quantity</label><input type="number" id="itemReceivedQty" class="form-input" min="0" step="1" value="0" placeholder="e.g. 20"></div>
-                                    <div class="form-group"><label class="form-label">Buying Price (per purchase unit)</label><input type="number" id="pharmaPurchaseCost" class="form-input" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 600"><small class="pharma-help" id="buyingPriceHelp">Price for selected purchase unit.</small></div>
-                                    <div class="form-group"><label class="form-label">Batch Number</label><input type="text" id="pharmaBatchNumber" class="form-input" placeholder="LOTX12345-20-06-2026" autocomplete="off"><label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:#64748b;"><input type="checkbox" id="pharmaAutoBatch"> Auto batch number</label></div>
-                                    <div class="form-group"><label class="form-label">Expiry *</label><input type="text" id="pharmaExpiryDate" class="form-input" placeholder="DD-MM-YYYY" inputmode="numeric" autocomplete="off"><small class="pharma-help">Required in pharmacy mode.</small></div>
-                                    <div class="form-group"><label class="form-label">Low-stock Alert</label><div style="display:grid;grid-template-columns:1fr 120px;gap:8px;"><input type="number" id="pharmaMinStockLevel" class="form-input" min="0" step="1" value="10"><select id="pharmaMinStockUnit" class="form-select"><option value="base">Base</option><option value="strip">Strip</option><option value="box">Box</option><option value="carton">Carton</option></select></div></div>
-                                </div>
-                                <input type="hidden" id="itemPurchaseUnit"><input type="hidden" id="itemSaleUnit"><input type="hidden" id="itemPurchaseMultiplier" value="1"><input type="hidden" id="itemSaleMultiplier" value="1">
-                            </div>
-                            <div class="pharma-card">
-                                <div class="pharma-card-title"><div><strong>Selling Prices</strong><span>Set a separate price for every unit you sell. Add only what the shop uses.</span></div></div>
-                                <div style="overflow-x:auto;"><table class="tier-table"><thead><tr><th>Unit</th><th>Price</th><th>Margin</th><th>Barcode</th></tr></thead><tbody id="packagingTierRows"></tbody></table></div>
-                                <button type="button" class="add-selling-unit" onclick="showNextSellingUnitRow()"><i class="fas fa-plus"></i> Add Selling Unit</button>
-                            </div>
-                            <div class="pharma-card">
-                                <div class="pharma-card-title"><div><strong>Quick Summary</strong><span>Automatic conversion preview before saving.</span></div></div>
-                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px;"><div style="font-size:11px;color:#64748b;text-transform:uppercase;font-weight:800;">Base-unit cost</div><div id="pharmaSummaryBaseCost" style="font-size:20px;color:#111827;font-weight:900;margin-top:4px;">—</div></div>
-                                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px;"><div style="font-size:11px;color:#64748b;text-transform:uppercase;font-weight:800;">Initial stock in base units</div><div id="pharmaSummaryBaseStock" style="font-size:20px;color:#111827;font-weight:900;margin-top:4px;">0</div></div>
-                                    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:14px;padding:14px;"><div style="font-size:11px;color:#1d4ed8;text-transform:uppercase;font-weight:900;">Low-stock threshold</div><div id="pharmaSummaryThreshold" style="font-size:20px;color:#1e3a8a;font-weight:900;margin-top:4px;">10</div></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group md:col-span-2">
-                            <label class="form-label">Description</label>
-                            <textarea id="itemDescription" name="xpos_item_dsc" class="form-input" rows="2" autocomplete="off"></textarea>
-                        </div>
-                    </div>
+                    </section>
                 </div>
-                <div class="modal-footer">
+
+                <div class="modal-footer item-modal-footer">
                     <button type="button" class="btn btn-secondary" onclick="closeModal('itemModal')">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Save Item</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-check"></i> Save Item
+                    </button>
                 </div>
             </form>
         </div>
