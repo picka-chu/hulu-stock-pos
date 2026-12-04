@@ -217,6 +217,25 @@ async def identify_from_text(
     if not (body.ocr_text or "").strip() and not (body.barcode or "").strip():
         raise HTTPException(400, "Provide OCR text or a barcode to identify.")
 
+    # Cost control: share the per-org daily AI quota enforced by /vision/scan.
+    # (Premium gating is intentionally not applied here — the OCR flow is a
+    # core POS feature — but a runaway loop must not be able to burn Gemini
+    # quota indefinitely.)
+    _ai_increment = None
+    try:
+        from .vision import _get_org as _ai_org, _increment_usage as _ai_increment
+        _usage = await _ai_org(org_id)
+        _limit = int(_usage.get("limit") or 0)
+        if _limit and int(_usage.get("used") or 0) >= _limit:
+            raise HTTPException(
+                429,
+                f"Daily AI scan limit reached ({_usage.get('used')}/{_limit}). Try again tomorrow.",
+            )
+    except HTTPException:
+        raise
+    except Exception as _e:
+        logger.warning(f"[OCR-AI] usage check failed (continuing): {_e}")
+
     # Fetch org categories for category matching (branch + shared, like vision.py)
     client = await get_supabase_client()
     categories: List[CategoryRef] = []
@@ -259,6 +278,12 @@ async def identify_from_text(
         barcode=body.barcode,
         categories=categories,
     )
+
+    if _ai_increment:
+        try:
+            await _ai_increment(org_id)
+        except Exception as _e:
+            logger.warning(f"[OCR-AI] usage increment failed: {_e}")
 
     logger.info(
         f"[OCR-AI] org={org_id} name='{result.get('product_name','')}' "

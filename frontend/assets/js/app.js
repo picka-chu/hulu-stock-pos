@@ -3557,7 +3557,7 @@ function openItemModal(item = null) {
 
     const preview = document.getElementById('imagePreview');
     preview.innerHTML = item?.image_url
-        ? `<img src="${item.image_url}" class="w-full h-full object-cover">`
+        ? `<img src="${esc(item.image_url)}" class="w-full h-full object-cover">`
         : '<i class="fas fa-image text-gray-400 text-2xl"></i>';
     delete preview.dataset.externalImageUrl;
     window.currentItemImage = null;
@@ -3879,7 +3879,7 @@ async function _handleScannedCode(code, context) {
             if (item.image_url) {
                 const preview = document.getElementById('imagePreview');
                 if (preview) {
-                    preview.innerHTML = `<img src="${item.image_url}" 
+                    preview.innerHTML = `<img src="${esc(item.image_url)}" 
                         style="width:100%;height:100%;object-fit:cover;border-radius:8px"
                         onerror="this.parentElement.innerHTML='<i class=\'fas fa-image text-gray-400 text-2xl\'></i>'"
                     >`;
@@ -3916,13 +3916,13 @@ async function _handleScannedCode(code, context) {
                         if (preview) {
                             preview.dataset.externalImageUrl = ext.image_url;
                             preview.innerHTML = `
-                                <img src="${ext.image_url}"
+                                <img src="${esc(ext.image_url)}"
                                     style="width:100%;height:100%;object-fit:cover;border-radius:8px"
                                     onerror="this.parentElement.innerHTML='<i class=\'fas fa-image text-gray-400 text-2xl\'></i>'"
                                 >
                                 <div style="position:absolute;bottom:4px;left:0;right:0;text-align:center">
                                     <span style="background:rgba(0,0,0,.55);color:#fff;font-size:9px;
-                                                 padding:2px 8px;border-radius:4px">${ext.source||'External DB'}</span>
+                                                 padding:2px 8px;border-radius:4px">${esc(ext.source)||'External DB'}</span>
                                 </div>`;
                             preview.style.position = 'relative';
                         }
@@ -4858,8 +4858,8 @@ async function loadCategories() {
         }
         tbody.innerHTML = categories.map(c => `
             <tr>
-                <td class="font-medium">${c.name}</td>
-                <td>${c.description || '-'}</td>
+                <td class="font-medium">${esc(c.name)}</td>
+                <td>${esc(c.description) || '-'}</td>
                 <td><span class="badge badge-info">${c.item_count || 0}</span></td>
                 <td>
                     <button class="text-blue-500 mr-2" onclick="editCategory('${c.id}')"><i class="fas fa-edit"></i></button>
@@ -4950,10 +4950,10 @@ async function loadBranches() {
         if (!branches?.length) { tbody.innerHTML = '<tr><td colspan="6" class="text-center text-gray-500">No branches</td></tr>'; return; }
         tbody.innerHTML = branches.map(b => `
             <tr>
-                <td class="font-medium">${b.name}</td>
-                <td>${b.location || '-'}</td>
-                <td>${b.phone || '-'}</td>
-                <td>${b.email || '-'}</td>
+                <td class="font-medium">${esc(b.name)}</td>
+                <td>${esc(b.location) || '-'}</td>
+                <td>${esc(b.phone) || '-'}</td>
+                <td>${esc(b.email) || '-'}</td>
                 <td><span class="badge ${b.is_active ? 'badge-success' : 'badge-gray'}">${b.is_active ? 'Active' : 'Inactive'}</span></td>
                 <td>
                     <button class="text-blue-500 mr-2" onclick="editBranch('${b.id}')"><i class="fas fa-edit"></i></button>
@@ -5050,10 +5050,10 @@ async function loadSuppliers() {
         if (!suppliers?.length) { tbody.innerHTML = '<tr><td colspan="5" class="text-center text-gray-500">No suppliers</td></tr>'; return; }
         tbody.innerHTML = suppliers.map(s => `
             <tr>
-                <td class="font-medium">${s.name}</td>
-                <td>${s.phone || '-'}</td>
-                <td>${s.email || '-'}</td>
-                <td>${s.address || '-'}</td>
+                <td class="font-medium">${esc(s.name)}</td>
+                <td>${esc(s.phone) || '-'}</td>
+                <td>${esc(s.email) || '-'}</td>
+                <td>${esc(s.address) || '-'}</td>
                 <td>
                     <button class="text-blue-500 mr-2" onclick="editSupplier('${s.id}')"><i class="fas fa-edit"></i></button>
                     <button class="text-red-500" onclick="deleteSupplier('${s.id}')"><i class="fas fa-trash"></i></button>
@@ -7717,11 +7717,11 @@ async function loadUsers() {
         
         tbody.innerHTML = users.map(u => `
             <tr>
-                <td class="font-medium">${u.full_name}</td>
-                <td>${u.email}</td>
-                <td>${u.phone || '-'}</td>
-                <td><span class="badge ${u.role === 'admin' ? 'badge-danger' : u.role === 'manager' ? 'badge-warning' : 'badge-info'}">${u.role}</span></td>
-                <td>${u.branch_name || '-'}</td>
+                <td class="font-medium">${esc(u.full_name)}</td>
+                <td>${esc(u.email)}</td>
+                <td>${esc(u.phone) || '-'}</td>
+                <td><span class="badge ${u.role === 'admin' ? 'badge-danger' : u.role === 'manager' ? 'badge-warning' : 'badge-info'}">${esc(u.role)}</span></td>
+                <td>${esc(u.branch_name) || '-'}</td>
                 <td><span class="badge ${u.is_active ? 'badge-success' : 'badge-danger'}">${u.is_active ? 'Active' : 'Inactive'}</span></td>
                 <td>
                     ${isAdmin ? `

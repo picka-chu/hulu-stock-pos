@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, status, Depends
 from uuid import UUID, uuid4
 from typing import List, Optional
 from datetime import datetime, date
+import hashlib
 import random
 import string
 import asyncio
@@ -27,8 +28,23 @@ def generate_invoice_number() -> str:
     return f"INV-{timestamp}-{random_part}"
 
 
+def generate_idempotent_invoice(org_id: str, key: str) -> str:
+    """Deterministic invoice number for an idempotency key.
+
+    Retries must be able to find the sale that a timed-out first attempt
+    already committed — even after a server restart or on another instance.
+    We therefore derive the invoice number from (org, key) instead of using a
+    random one. migration_032 created a UNIQUE (organization_id,
+    invoice_number) index, so a concurrent duplicate insert is rejected by the
+    database and can be turned back into the original sale.
+    """
+    digest = hashlib.sha256(f"{org_id}:{key}".encode("utf-8")).hexdigest()[:16].upper()
+    return f"INV-IDEM-{digest}"
+
+
 # In-memory idempotency registry: (organization_id, key) -> {sale_id, change, ts}.
-# 10-minute TTL; single-instance best-effort (prevents double-charge on retry).
+# 10-minute TTL; a fast path only. Durable protection comes from the
+# deterministic invoice number above (survives restarts / multiple instances).
 _IDEMPOTENCY_KEYS: dict = {}
 
 
@@ -137,6 +153,21 @@ def _build_sale_response(sale: dict, items: list, payments: list, branch_name: s
     )
 
 
+async def _load_existing_sale(client, sale_id: str, org_id: str, change_amount: float = 0):
+    """Build the response for a sale that already exists (idempotent replay)."""
+    sale = await fetch_one("sales", {"id": str(sale_id), "organization_id": org_id})
+    if not sale:
+        return None
+    branch = await fetch_one("branches", {"id": sale["branch_id"], "organization_id": org_id})
+    items = await _get_sale_items_with_names(client, sale["id"])
+    payments = await _get_payments(client, sale["id"])
+    return _build_sale_response(
+        sale, items, payments,
+        branch.get("name") if branch else None,
+        change_amount,
+    )
+
+
 @router.post("", response_model=SaleResponse, status_code=status.HTTP_201_CREATED)
 async def create_sale(
     sale_data: SaleCreate,
@@ -166,19 +197,42 @@ async def create_sale(
     # original sale instead of charging twice (double-click, timeout retry).
     import time as _time
     _idem_key = (getattr(sale_data, "idempotency_key", None) or "").strip()[:120]
+    _idem_invoice = None
     if _idem_key:
         _now = _time.time()
         for _k in [k for k, v in _IDEMPOTENCY_KEYS.items() if _now - v.get("ts", 0) > 600]:
             _IDEMPOTENCY_KEYS.pop(_k, None)
         _hit = _IDEMPOTENCY_KEYS.get((org_id, _idem_key))
         if _hit:
-            _s = await fetch_one("sales", {"id": _hit["sale_id"], "organization_id": org_id})
-            if _s:
-                _br = await fetch_one("branches", {"id": _s["branch_id"], "organization_id": org_id})
-                _si = await _get_sale_items_with_names(client, _hit["sale_id"])
-                _sp = await _get_payments(client, _hit["sale_id"])
-                return _build_sale_response(_s, _si, _sp, _br.get("name") if _br else None, _hit.get("change", 0))
+            _resp = await _load_existing_sale(client, _hit["sale_id"], org_id, _hit.get("change", 0))
+            if _resp:
+                return _resp
             _IDEMPOTENCY_KEYS.pop((org_id, _idem_key), None)
+
+        # Durable lookup: the first attempt may have committed and then lost
+        # its response (timeout / cold start). The deterministic invoice is
+        # still in the database, so return that sale instead of selling twice.
+        # This must run BEFORE stock validation: a replay would otherwise fail
+        # with "Insufficient stock" because the first attempt already deducted.
+        _idem_invoice = generate_idempotent_invoice(org_id, _idem_key)
+        try:
+            _dup = await asyncio.to_thread(
+                lambda: client.table("sales").select("id")
+                    .eq("organization_id", org_id)
+                    .eq("invoice_number", _idem_invoice)
+                    .limit(1).execute()
+            )
+            if _dup.data:
+                _resp = await _load_existing_sale(client, _dup.data[0]["id"], org_id)
+                if _resp:
+                    _IDEMPOTENCY_KEYS[(org_id, _idem_key)] = {
+                        "sale_id": str(_resp.id), "change": 0, "ts": _now,
+                    }
+                    return _resp
+        except Exception as _e:
+            # A read failure must not block a legitimate sale.
+            from loguru import logger as _logger
+            _logger.warning(f"Idempotency lookup failed (continuing): {_e}")
 
     # Verify branch belongs to organization
     branch = await fetch_one("branches", {"id": branch_id, "organization_id": org_id})
@@ -373,7 +427,7 @@ async def create_sale(
     if mobile_money_paid > 0: active_methods.append("mobile_money")
     primary_payment_method = "+".join(active_methods) if active_methods else "cash"
 
-    invoice_number = generate_invoice_number()
+    invoice_number = _idem_invoice or generate_invoice_number()
     sale_id = str(uuid4())
     sold_by = current_user.get("full_name", current_user.get("email", "Unknown"))
 
@@ -467,6 +521,24 @@ async def create_sale(
     except HTTPException:
         raise
     except Exception as e:
+        # Concurrent retry race: another instance may have committed this exact
+        # sale between our lookup and the RPC. The UNIQUE (organization_id,
+        # invoice_number) index rejects the duplicate insert, so return the
+        # winning sale instead of surfacing a 500.
+        if _idem_invoice:
+            try:
+                _dup = await asyncio.to_thread(
+                    lambda: client.table("sales").select("id")
+                        .eq("organization_id", org_id)
+                        .eq("invoice_number", _idem_invoice)
+                        .limit(1).execute()
+                )
+                if _dup.data:
+                    _resp = await _load_existing_sale(client, _dup.data[0]["id"], org_id)
+                    if _resp:
+                        return _resp
+            except Exception:
+                pass
         err_msg = str(e)
         known_business_errors = (
             "Insufficient stock", "Insufficient batch stock", "Insufficient non-expired batch stock",

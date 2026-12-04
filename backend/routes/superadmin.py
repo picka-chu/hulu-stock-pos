@@ -10,6 +10,7 @@ from datetime import timedelta, datetime, timezone
 from uuid import uuid4
 from pathlib import Path
 import asyncio
+import hmac
 import os
 import time
 
@@ -99,7 +100,10 @@ async def superadmin_login(body: dict):
             detail="Superadmin login is not configured. Set SUPERADMIN_EMAIL and SUPERADMIN_PASSWORD on the backend."
         )
 
-    if email != _SA_EMAIL.lower() or password != _SA_PASSWORD:
+    # Constant-time comparison so response timing cannot leak the credentials.
+    email_ok = hmac.compare_digest(email.encode("utf-8"), _SA_EMAIL.lower().encode("utf-8"))
+    password_ok = hmac.compare_digest(password.encode("utf-8"), _SA_PASSWORD.encode("utf-8"))
+    if not (email_ok and password_ok):
         from database import log_audit
         await log_audit(organization_id="", user_id="superadmin",
             action="superadmin_login_failed", entity_type="auth",

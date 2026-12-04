@@ -159,7 +159,11 @@ async def security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"]          = "DENY"
     response.headers["X-XSS-Protection"]         = "1; mode=block"
     response.headers["Referrer-Policy"]           = "strict-origin-when-cross-origin"
-    response.headers["Permissions-Policy"]        = "camera=(), microphone=(), geolocation=()"
+    # The POS uses the camera for barcode/OCR scanning. `camera=()` would
+    # disable getUserMedia for any page served from this origin (and for the
+    # API's own error pages), so allow same-origin camera/microphone while
+    # still denying geolocation.
+    response.headers["Permissions-Policy"]        = "camera=(self), microphone=(self), geolocation=()"
     if ENVIRONMENT == "production":
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
@@ -177,11 +181,21 @@ async def csrf_origin_check(request: Request, call_next):
     # State-changing requests must include an Origin or Referer header matching
     # an allowed origin. Behind a proxy the host header is the internal address,
     # so we check Origin against ALLOWED_ORIGINS.
-    origin = request.headers.get("origin") or request.headers.get("referer") or ""
+    #
+    # Compare exact origins, never prefixes: "https://app.example.com.evil.com"
+    # starts with "https://app.example.com" but is a different origin.
+    from urllib.parse import urlsplit
+    origin = (request.headers.get("origin") or "").strip()
+    if not origin:
+        referer = (request.headers.get("referer") or "").strip()
+        if referer:
+            parts = urlsplit(referer)
+            if parts.scheme and parts.netloc:
+                origin = f"{parts.scheme}://{parts.netloc}"
     if origin:
-        origin = origin.rstrip("/")
-        allowed = ALLOWED_ORIGINS
-        if allowed and allowed != ["*"] and not any(origin.startswith(o) for o in allowed):
+        origin = origin.rstrip("/").lower()
+        allowed = [o.rstrip("/").lower() for o in ALLOWED_ORIGINS]
+        if allowed and allowed != ["*"] and origin not in allowed:
             return JSONResponse(
                 status_code=403,
                 content={"success": False, "message": "CSRF check failed: unknown origin"},
@@ -215,13 +229,25 @@ _RATE_LIMIT_WINDOW = 60   # seconds
 _RATE_LIMIT_MAX    = 120  # requests per window per IP (general)
 _LOGIN_RATE_MAX    = 10   # login attempts per window per IP
 
+def _rate_limit_ip(request: Request) -> str:
+    """Resolve the client IP without trusting a client-supplied header.
+
+    X-Forwarded-For is append-only: a proxy adds the address it saw on the
+    right. The leftmost entry is whatever the client claimed, so using it lets
+    anyone bypass the limiter (and grow _rate_store without bound). Prefer the
+    rightmost (nearest proxy) entry; fall back to the socket peer.
+    """
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    if forwarded:
+        hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+        if hops:
+            return hops[-1]
+    return request.client.host if request.client else "unknown"
+
+
 @app.middleware("http")
 async def rate_limit_middleware(request: Request, call_next):
-    # Use X-Forwarded-For when behind a proxy (Render, Nginx, etc.)
-    forwarded = request.headers.get("X-Forwarded-For", "")
-    ip = forwarded.split(",")[0].strip() if forwarded else (
-        request.client.host if request.client else "unknown"
-    )
+    ip = _rate_limit_ip(request)
     path = request.url.path
     now  = time.time()
 
@@ -229,8 +255,19 @@ async def rate_limit_middleware(request: Request, call_next):
     is_login = path in ("/api/auth/login", "/api/superadmin/login")
     limit    = _LOGIN_RATE_MAX if is_login else _RATE_LIMIT_MAX
 
-    # Clean old entries
+    # Clean old entries for this IP
     _rate_store[ip] = [t for t in _rate_store[ip] if now - t < _RATE_LIMIT_WINDOW]
+
+    # Periodically evict idle keys so spoofed/garbage IPs cannot exhaust memory.
+    if len(_rate_store) > 10_000:
+        stale = [k for k, v in _rate_store.items()
+                 if not v or now - v[-1] > _RATE_LIMIT_WINDOW]
+        for k in stale:
+            _rate_store.pop(k, None)
+        # Still oversized (e.g. a distributed flood): drop the oldest half.
+        if len(_rate_store) > 10_000:
+            for k in list(_rate_store.keys())[: len(_rate_store) // 2]:
+                _rate_store.pop(k, None)
 
     if len(_rate_store[ip]) >= limit:
         return JSONResponse(

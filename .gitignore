@@ -1,7 +1,8 @@
 # Environment
 .env
 backend/.env
-backend/.env.example
+# Keep the template (no secrets) so new deployments know which vars to set.
+!backend/.env.example
 
 # Python
 __pycache__/
