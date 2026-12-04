@@ -16,7 +16,7 @@
  *   • Push notifs      → unchanged
  */
 
-const SW_VERSION   = 'xpos-sw-v1.3';
+const SW_VERSION   = 'xpos-sw-v1.4';
 const CACHE_SHELL  = `xpos-shell-${SW_VERSION}`;
 const CACHE_ASSETS = `xpos-assets-${SW_VERSION}`;
 const CACHE_PAGES  = `xpos-pages-${SW_VERSION}`;
@@ -32,6 +32,8 @@ const SHELL_FILES = [
   '/assets/js/app.js',
   '/assets/js/api.js',
   '/assets/js/config.js',
+  '/assets/js/offline-store.js',
+  '/assets/js/ocr-scan.js',
   '/assets/js/scanner.js',
   '/assets/js/fast-scan.js',
   '/assets/js/smart-scan.js',
@@ -142,8 +144,8 @@ async function networkFirstAsset(request) {
     }
     return response;
   } catch {
-    // Offline — serve from cache
-    const cached = await cache.match(request);
+    // Offline — serve from the assets cache, then the pre-cached shell.
+    const cached = (await cache.match(request)) || (await caches.match(request));
     return cached || new Response('Offline', { status: 503 });
   }
 }

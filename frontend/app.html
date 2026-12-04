@@ -983,8 +983,11 @@
             #posPage #posSearch                { width: 100% !important; }
             #posPage #posCategoryFilter        { width: 100% !important; }
             #posPage #scanBtn                  { width: 100%; justify-content: center; }
+            #posPage #aiScanBtn                { width: 100%; justify-content: center; }
+            #posPage #posPendingSync           { width: 100%; justify-content: center; }
             #posPage #hidStatusBar             { max-width: 100%; }
-            #scanBtn .btn-label                { display: none; }
+            #scanBtn .btn-label,
+            #aiScanBtn .btn-label              { display: none; }
 
             /* Items page */
             #itemsPage .card-header            { flex-direction: column; align-items: stretch; gap: .5rem; }
@@ -1367,6 +1370,23 @@
                                             title="Scan barcode / QR code">
                                         <i class="fas fa-barcode"></i>
                                         <span class="btn-label">Scan</span>
+                                    </button>
+                                    <!-- OCR-first AI scan (text-only Gemini identification) -->
+                                    <button id="aiScanBtn" onclick="openAIScan('pos')"
+                                            class="btn btn-sm"
+                                            title="AI scan — read product label text and identify the product"
+                                            style="background:linear-gradient(135deg,#8b5cf6,#6366f1);color:#fff;border:none;">
+                                        <i class="fas fa-magic"></i>
+                                        <span class="btn-label">AI Scan</span>
+                                    </button>
+                                    <!-- Pending offline sales -->
+                                    <button id="posPendingSync" onclick="syncOfflineSales()"
+                                            title="Pending offline sales — click to sync now"
+                                            style="display:none;align-items:center;gap:6px;font-size:11px;font-weight:700;
+                                                   color:#92400e;background:#fef3c7;border:1px solid #fcd34d;
+                                                   padding:5px 10px;border-radius:7px;cursor:pointer;white-space:nowrap;">
+                                        <i class="fas fa-cloud-upload-alt"></i>
+                                        <span><span id="posPendingSyncCount">0</span> pending</span>
                                     </button>
                                     <!-- HID scanner ready indicator -->
                                     <div id="hidStatusBar" style="font-size:11px;font-weight:600;
@@ -2582,6 +2602,13 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
                                                font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:5px;">
                                     <i class="fas fa-barcode"></i> Scan
                                 </button>
+                                <button type="button" onclick="openAIScan('item')"
+                                        title="AI scan — read the product label and fill this form"
+                                        style="padding:8px 12px;background:linear-gradient(135deg,#8b5cf6,#6366f1);
+                                               color:#fff;border:none;border-radius:8px;cursor:pointer;
+                                               font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:5px;">
+                                    <i class="fas fa-magic"></i> AI
+                                </button>
                             </div>
                         </div>
                         <div class="form-group">
@@ -3241,6 +3268,8 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
     <script src="https://cdn.jsdelivr.net/npm/qrcode-svg@1.1.0/lib/index.min.js"></script>
     <script src="assets/js/config.js"></script>
     <script src="assets/js/api.js"></script>
+    <script src="assets/js/offline-store.js"></script>
+    <script src="assets/js/ocr-scan.js"></script>
     <script src="assets/js/scanner.js"></script>
     <script src="assets/js/smart-scan.js"></script>
     <script src="assets/js/fast-scan.js"></script>

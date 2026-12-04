@@ -52,7 +52,7 @@ from routes import (
     auth, organizations, branches, users,
     categories, suppliers, items, sales,
     reports, bank_accounts, expenses, dashboard,
-    notifications, superadmin, push, vision
+    notifications, superadmin, push, vision, ocr_ai
 )
 
 # ── Lifespan ──────────────────────────────────────────────────────────────────
@@ -327,6 +327,7 @@ app.include_router(notifications.router, prefix="/api/notifications",  tags=["No
 app.include_router(superadmin.router,    prefix="/api/superadmin",     tags=["Super Admin"])
 app.include_router(push.router,          prefix="/api/push",            tags=["Push Notifications"])
 app.include_router(vision.router,        prefix="/api/vision",          tags=["Vision AI"])
+app.include_router(ocr_ai.router,        prefix="/api/ai",              tags=["OCR AI"])
 from routes import fast_scan
 app.include_router(fast_scan.router,     prefix="/api/fast-scan",        tags=["Fast Scan"])
 

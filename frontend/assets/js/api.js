@@ -108,12 +108,18 @@ class APIService {
                 }
                 this.clearToken();
                 window.location.href = '/login.html';
-                throw new Error('Session expired — please log in again');
+                const sessionErr = new Error('Session expired — please log in again');
+                sessionErr.status = 401;
+                sessionErr.response = { status: 401 };
+                throw sessionErr;
             }
 
             // Handle 403 Forbidden
             if (response.status === 403) {
-                throw new Error('Access denied - You do not have permission to perform this action');
+                const forbiddenErr = new Error('Access denied - You do not have permission to perform this action');
+                forbiddenErr.status = 403;
+                forbiddenErr.response = { status: 403 };
+                throw forbiddenErr;
             }
 
             // Handle 404 Not Found — read body for actual message
@@ -123,12 +129,18 @@ class APIService {
                 const msg = typeof rawDetail === 'object' && rawDetail !== null
                     ? (rawDetail.message || 'Resource not found')
                     : (rawDetail || errData.message || 'Resource not found');
-                throw new Error(msg);
+                const notFoundErr = new Error(msg);
+                notFoundErr.status = 404;
+                notFoundErr.response = { status: 404, data: errData };
+                throw notFoundErr;
             }
 
             // Handle 500+ Server Errors
             if (response.status >= 500) {
-                throw new Error('Server error - Please try again later');
+                const serverErr = new Error('Server error - Please try again later');
+                serverErr.status = response.status;
+                serverErr.response = { status: response.status };
+                throw serverErr;
             }
 
             const data = await response.json();
@@ -140,6 +152,7 @@ class APIService {
                     ? (rawDetail.message || JSON.stringify(rawDetail))
                     : (rawDetail || data.message || 'An error occurred');
                 const error = new Error(detailMsg);
+                error.status = response.status;
                 error.response = { data, status: response.status }; // Attach full response
                 throw error;
             }
@@ -160,6 +173,17 @@ class APIService {
             }
 
             console.error('API Error:', { endpoint, error });
+
+            // Preserve HTTP status metadata. The offline sale queue relies on
+            // it to tell a transient failure (retry later) apart from a real
+            // validation/permission error (surface it to the cashier).
+            if (error?.response || error?.status) {
+                const wrapped = new Error(safeMessage);
+                wrapped.status = error.status || error.response?.status;
+                wrapped.response = error.response || { status: wrapped.status };
+                throw wrapped;
+            }
+
             throw new Error(safeMessage);
         }
     }

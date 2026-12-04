@@ -479,7 +479,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.addEventListener('online', () => {
         showToast('✅ Back online', 'success');
         document.getElementById('_offlineBadge')?.remove();
+        // Replay any sales completed while offline.
+        syncOfflineSales({ silent: true });
     });
+
+    // Offline-first: catalog cache, sale queue and automatic replay.
+    if (window.OfflineStore) {
+        window.OfflineStore.startAutoSync();
+        window.OfflineStore.onChange(() => refreshOfflineBadge());
+        refreshOfflineBadge();
+        if (navigator.onLine !== false) {
+            setTimeout(() => syncOfflineSales({ silent: true }), 4500);
+        }
+    }
     
     // Set initial branch selector visibility based on current page
     _updateBranchSelectorVisibility(AppState.currentPage || 'dashboard');
@@ -1529,6 +1541,7 @@ async function loadPOSData() {
     await loadCategoriesForSelect();
     await loadPOSItems();
     await loadBankAccountsForPayment();
+    refreshOfflineBadge();
     // Adjust scan button visibility based on camera availability
     _updatePOSScanButtons();
 }
@@ -1577,14 +1590,44 @@ async function _updatePOSScanButtons() {
 }
 
 async function loadPOSItems() {
+    const categoryId = document.getElementById('posCategoryFilter')?.value;
     try {
-        const categoryId = document.getElementById('posCategoryFilter')?.value;
         await ensurePharmacyUnits();
         const items = await window.ItemsAPI.list({ page_size: 100, category_id: categoryId || undefined, ..._branchParam() });
         AppState.items = items;
         renderProductsGrid(items);
+        // Keep an offline copy so the POS keeps working without a connection.
+        // Skip filtered views — they would replace the full catalog with one category.
+        if (window.OfflineStore) {
+            if (!categoryId) {
+                // Merge (don't replace) the visible page — a full warm-up may
+                // already have cached the rest of the catalog.
+                window.OfflineStore.cacheCatalog(items, AppState.branch?.id, { replace: false }).catch(() => {});
+            }
+            // Background: cache the full catalog (up to 2,000 SKUs) so offline
+            // barcode lookups work for products beyond the visible page.
+            warmOfflineCatalog();
+        }
     } catch (error) {
         console.error('Failed to load items:', error);
+        // Offline fallback — render the last cached catalog for this branch.
+        if (window.OfflineStore) {
+            try {
+                const cached = await window.OfflineStore.getCatalog(AppState.branch?.id);
+                if (cached.length) {
+                    const filtered = categoryId
+                        ? cached.filter(i => String(i.category_id) === String(categoryId))
+                        : cached;
+                    AppState.items = filtered;
+                    renderProductsGrid(filtered);
+                    showToast(navigator.onLine === false
+                        ? 'Offline — showing cached products'
+                        : 'Could not refresh — showing cached products', 'warning');
+                    return;
+                }
+            } catch (_) { /* fall through */ }
+        }
+        showToast('Unable to load products. Check your connection.', 'error');
     }
 }
 
@@ -1642,7 +1685,22 @@ async function handleBarcodeSearch(barcode) {
         const item = await window.ItemsAPI.getByBarcode(barcode);
         await addToCart(item.id, resolveTierUnitId(item, item.matched_tier));
         document.getElementById('posSearch').value = '';
+        return;
     } catch (error) {
+        // Offline (or lookup failed) — fall back to the cached catalog.
+        const cached = window.OfflineStore
+            ? await window.OfflineStore.getByBarcode(barcode, AppState.branch?.id).catch(() => null)
+            : null;
+
+        if (cached) {
+            if (!AppState.items.some(i => String(i.id) === String(cached.id))) {
+                AppState.items.push(cached);
+            }
+            await addToCart(cached.id, resolveTierUnitId(cached, cached.matched_tier));
+            document.getElementById('posSearch').value = '';
+            showToast('Offline — added from cached catalog', 'warning');
+            return;
+        }
         showToast(error.message || 'Item not found', 'error');
     }
 }
@@ -2709,36 +2767,70 @@ async function completeSale() {
     }));
     const subtotal = AppState.cart.reduce((s, i) => s + (i.sell_price * i.quantity), 0);
     const tax = subtotal * ((AppState.organization?.tax_percentage ?? 0) / 100);
-    
+
+    const discountAmount = _posDiscountValue(AppState.subtotalBeforeDiscount || (subtotal + tax));
+    // Idempotency key: stable for this exact cart so a retry after a
+    // timeout does not create a duplicate sale; rotates when the cart,
+    // branch, or discount changes, and after each completed sale.
+    const _keySrc = JSON.stringify({ b: branchId, d: discountAmount, i: items });
+    let _h = 0;
+    for (let _i = 0; _i < _keySrc.length; _i++) _h = ((_h << 5) - _h + _keySrc.charCodeAt(_i)) | 0;
+    if (!window._saleKeyCounter) window._saleKeyCounter = 0;
+    // Per-session nonce prevents a queued sale from colliding with a new sale
+    // after a page reload (the counter resets, the nonce does not repeat).
+    if (!window._saleKeyNonce) window._saleKeyNonce = Math.random().toString(36).slice(2, 8);
+    const _idemKey = `pos-${branchId}-${(_h >>> 0).toString(36)}-${window._saleKeyCounter}-${window._saleKeyNonce}`;
+
+    const salePayload = {
+        branch_id: branchId,
+        items,
+        discount_amount: discountAmount,
+        subtotal,
+        tax_amount: tax,
+        total_amount: grandTotal,
+        cash_paid: cashAmount,
+        bank_paid: bankAmount,
+        mobile_money_paid: mobileMoneyAmount,
+        bank_account_id: bankAccountId || null,
+        mobile_money_account_id: mobileMoneyAccountId || null,
+        idempotency_key: _idemKey
+    };
+    // Base-unit quantities power the local stock hint when a sale is queued offline.
+    const _baseQuantities = AppState.cart.map(i =>
+        (Number(i.quantity) || 0) * (Number(i.unit_multiplier) || 1)
+    );
+
     try {
-        const discountAmount = _posDiscountValue(AppState.subtotalBeforeDiscount || (subtotal + tax));
-        // Idempotency key: stable for this exact cart so a retry after a
-        // timeout does not create a duplicate sale; rotates when the cart,
-        // branch, or discount changes, and after each completed sale.
-        const _keySrc = JSON.stringify({ b: branchId, d: discountAmount, i: items });
-        let _h = 0;
-        for (let _i = 0; _i < _keySrc.length; _i++) _h = ((_h << 5) - _h + _keySrc.charCodeAt(_i)) | 0;
-        if (!window._saleKeyCounter) window._saleKeyCounter = 0;
-        const _idemKey = `pos-${branchId}-${(_h >>> 0).toString(36)}-${window._saleKeyCounter}`;
-        const sale = await window.SalesAPI.create({
-            branch_id: branchId,
-            items,
-            discount_amount: discountAmount,
-            subtotal,
-            tax_amount: tax,
-            total_amount: grandTotal,
-            cash_paid: cashAmount,
-            bank_paid: bankAmount,
-            mobile_money_paid: mobileMoneyAmount,
-            bank_account_id: bankAccountId || null,
-            mobile_money_account_id: mobileMoneyAccountId || null,
-            idempotency_key: _idemKey
-        });
-        window._saleKeyCounter++;
+        let sale;
+        let _offlineQueued = false;
+
+        try {
+            sale = await window.SalesAPI.create(salePayload);
+            window._saleKeyCounter++;
+        } catch (saleError) {
+            // Network drop / timeout / server outage → queue the sale locally and
+            // replay it automatically when the connection returns.
+            const canQueue = window.OfflineStore && _isTransientSaleError(saleError);
+            if (!canQueue) throw saleError;
+
+            const queued = await window.OfflineStore.queueSale(salePayload, { baseQuantities: _baseQuantities });
+            _offlineQueued = true;
+            // Rotate the idempotency key so the next sale can never collide
+            // with the queued one when it is replayed.
+            window._saleKeyCounter++;
+            sale = {
+                _offline: true,
+                invoice_number: `OFFLINE-${String(Date.now()).slice(-6)}`,
+                total_amount: grandTotal,
+                change_amount: Math.max(0, cashAmount - grandTotal),
+            };
+            console.warn('[POS] Sale queued offline:', queued?.id);
+        }
 
         // Build sale object for receipt
         const saleData = {
             ...(sale || {}),
+            _offline: _offlineQueued,
             items: AppState.cart.map(i => ({
                 item_name: i.name,
                 quantity:  i.quantity,
@@ -2756,12 +2848,20 @@ async function completeSale() {
         // Close payment modal, clear cart
         clearCart();
         closeModal('paymentModal');
-        loadDashboardData();
+
+        if (_offlineQueued) {
+            showToast('📴 Sale saved offline — it will sync automatically when online', 'warning', 5500);
+            refreshOfflineBadge();
+            // Try again shortly in case the connection flickered back.
+            setTimeout(() => syncOfflineSales({ silent: true }), 1500);
+        } else {
+            loadDashboardData();
+        }
 
         // Auto-print if enabled
         if (HardwareSettings.isAutoPrint()) {
             ReceiptSystem.print('auto');
-            showToast('Sale complete — printing receipt…', 'success');
+            if (!_offlineQueued) showToast('Sale complete — printing receipt…', 'success');
         } else {
             // Show success modal with print option
             // Prefer the server-computed change (handles split tender correctly);
@@ -2769,7 +2869,9 @@ async function completeSale() {
             const change = (sale && Number.isFinite(Number(sale.change_amount)))
                 ? Number(sale.change_amount)
                 : Math.max(0, cashAmount - grandTotal);
-            document.getElementById('ssInvoiceNum').textContent  = saleData.invoice_number || '';
+            document.getElementById('ssInvoiceNum').textContent  = _offlineQueued
+                ? `${saleData.invoice_number} · PENDING SYNC`
+                : (saleData.invoice_number || '');
             document.getElementById('ssTotalAmt').textContent    = formatCurrency(grandTotal);
             const payParts = [];
             if (cashAmount   > 0) payParts.push('Cash');
@@ -2791,6 +2893,346 @@ async function completeSale() {
         window._saleInFlight = false;
         if (completeBtn) completeBtn.disabled = false;
     }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// OFFLINE SALES + OCR AI SCAN
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Background warm-up of the offline catalog. The POS page shows the first
+ * 100 products, but offline barcode selling should work for the whole shop,
+ * so we page through up to 2,000 items (throttled to once per 5 minutes).
+ */
+async function warmOfflineCatalog(force = false) {
+    if (!window.OfflineStore || navigator.onLine === false) return;
+
+    const branchId = AppState.branch?.id;
+    if (!branchId) return;
+
+    const throttleKey = `xpos_catalog_warm_${branchId}`;
+    const lastWarm = Number(localStorage.getItem(throttleKey) || 0);
+    if (!force && Date.now() - lastWarm < 5 * 60 * 1000) return;
+
+    localStorage.setItem(throttleKey, String(Date.now()));
+
+    try {
+        const PAGE_SIZE = 200;
+        const MAX_PAGES = 10;
+        let page = 1;
+        let collected = [];
+
+        while (page <= MAX_PAGES) {
+            const batch = await window.ItemsAPI.list({
+                page,
+                page_size: PAGE_SIZE,
+                ..._branchParam(),
+            });
+            if (!Array.isArray(batch) || batch.length === 0) break;
+            collected = collected.concat(batch);
+            if (batch.length < PAGE_SIZE) break;
+            page++;
+        }
+
+        if (collected.length) {
+            await window.OfflineStore.cacheCatalog(collected, branchId);
+            console.log(`[Offline] Cached ${collected.length} products for offline selling`);
+        }
+    } catch (error) {
+        console.warn('[Offline] catalog warm-up failed:', error.message);
+    }
+}
+
+/**
+ * A sale failure is worth queueing when it looks transient: offline, timeout,
+ * network failure, or a 5xx server error. Validation/permission errors are not
+ * queued — they would only fail again on replay.
+ */
+function _isTransientSaleError(error) {
+    if (!error) return true;
+    const status = error.response?.status || error.status;
+    if (status) {
+        if (status >= 500) return true;
+        return status === 408 || status === 429;
+    }
+    // No HTTP status attached → network error, timeout, or server crash.
+    return true;
+}
+
+/**
+ * Refresh the "N pending" badge in the POS header.
+ */
+async function refreshOfflineBadge() {
+    const btn = document.getElementById('posPendingSync');
+    if (!btn || !window.OfflineStore) return;
+
+    let snapshot = null;
+    try { snapshot = await window.OfflineStore.status(); } catch (_) { return; }
+
+    const count = (snapshot.pending || 0) + (snapshot.failed || 0);
+    const countEl = document.getElementById('posPendingSyncCount');
+    if (countEl) countEl.textContent = String(count);
+    btn.style.display = count > 0 ? 'inline-flex' : 'none';
+    btn.title = snapshot.failed
+        ? `${snapshot.pending} pending, ${snapshot.failed} failed — click to retry sync`
+        : `${snapshot.pending} offline sale(s) waiting to sync — click to sync now`;
+}
+
+/**
+ * Replay queued offline sales. Safe to call at any time.
+ */
+async function syncOfflineSales(opts = {}) {
+    const silent = opts.silent === true;
+    if (!window.OfflineStore) return;
+
+    if (navigator.onLine === false) {
+        if (!silent) showToast('Still offline — sales will sync when the connection returns', 'warning');
+        return;
+    }
+    if (window._offlineSyncInFlight) return;
+
+    window._offlineSyncInFlight = true;
+    try {
+        // Give failed sales another chance when the cashier taps the badge.
+        if (!silent) await window.OfflineStore.retryFailed().catch(() => 0);
+
+        const result = await window.OfflineStore.syncPending();
+
+        if (result.skipped) {
+            if (!silent && result.reason !== 'already-syncing') {
+                showToast('Nothing to sync', 'info');
+            }
+            return;
+        }
+
+        if (result.synced > 0) {
+            showToast(`✅ Synced ${result.synced} offline sale${result.synced === 1 ? '' : 's'}`, 'success');
+            loadPOSItems();
+            loadDashboardData();
+        }
+
+        if (result.failed > 0 && !silent) {
+            showToast(`${result.failed} offline sale(s) could not sync`, 'error');
+            openOfflineQueueModal();
+        } else if (result.synced === 0 && !silent) {
+            showToast('No offline sales to sync', 'info');
+        }
+
+        if (result.stopped && result.lastError && !silent && result.synced === 0) {
+            showToast('Sync paused — will retry automatically', 'warning');
+        }
+    } catch (error) {
+        console.warn('[Offline] sync failed:', error);
+        if (!silent) showToast('Sync failed — will retry automatically', 'warning');
+    } finally {
+        window._offlineSyncInFlight = false;
+        refreshOfflineBadge();
+    }
+}
+
+/**
+ * Queue manager: shows every sale saved on this device and lets the cashier
+ * discard one that can never sync (e.g. the stock ran out before replay).
+ */
+async function openOfflineQueueModal() {
+    if (!window.OfflineStore) return;
+
+    document.getElementById('offlineQueueModal')?.remove();
+
+    let rows = [];
+    try { rows = await window.OfflineStore.pendingSales(); } catch (_) { rows = []; }
+    if (!rows.length) {
+        showToast('No offline sales pending', 'info');
+        return;
+    }
+
+    const overlay = document.createElement('div');
+    overlay.id = 'offlineQueueModal';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:90000;background:rgba(8,12,24,.55);' +
+        'display:flex;align-items:center;justify-content:center;padding:16px;';
+
+    const listHtml = rows.map(row => {
+        const failed = row.status === 'failed';
+        let when = '';
+        try { when = new Date(row.created_at).toLocaleString(); } catch (_) { when = ''; }
+        return `
+            <div style="display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid #f3f4f6;">
+                <div style="flex:1;min-width:0;">
+                    <div style="font-weight:700;font-size:13px;color:#111827;">
+                        ${formatCurrency(Number(row.summary?.total) || 0)}
+                        <span style="font-weight:500;color:#6b7280;">· ${Number(row.summary?.item_count) || 0} item(s)</span>
+                    </div>
+                    <div style="font-size:11.5px;color:#6b7280;">${esc(when)}</div>
+                    ${failed ? `<div style="font-size:11.5px;color:#b91c1c;margin-top:3px;">${esc(row.last_error || 'Sync failed')}</div>` : ''}
+                </div>
+                <span style="font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap;
+                             background:${failed ? '#fee2e2' : '#fef3c7'};color:${failed ? '#991b1b' : '#92400e'};">
+                    ${failed ? 'FAILED' : 'PENDING'}
+                </span>
+                ${failed ? `<button type="button" data-discard="${esc(row.id)}"
+                    style="font-size:11px;font-weight:700;color:#991b1b;background:#fff;border:1px solid #fecaca;
+                           padding:5px 9px;border-radius:7px;cursor:pointer;">Discard</button>` : ''}
+            </div>`;
+    }).join('');
+
+    overlay.innerHTML = `
+        <div style="width:min(560px,96vw);max-height:88vh;overflow:auto;background:#fff;border-radius:16px;
+                    box-shadow:0 24px 70px rgba(0,0,0,.35);">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+                        padding:16px 18px;border-bottom:1px solid #e5e7eb;">
+                <div>
+                    <h3 style="margin:0;font-size:16px;font-weight:800;color:#111827;">Offline sales</h3>
+                    <p style="margin:3px 0 0;font-size:12px;color:#6b7280;">
+                        Saved on this device — they sync automatically when the connection returns.
+                    </p>
+                </div>
+                <button type="button" id="offlineQueueClose" aria-label="Close"
+                        style="width:32px;height:32px;border:none;border-radius:8px;background:#f3f4f6;
+                               color:#374151;font-size:15px;cursor:pointer;flex-shrink:0;">✕</button>
+            </div>
+            <div style="padding:6px 18px 10px;">${listHtml}</div>
+            <div style="display:flex;gap:10px;padding:14px 18px;border-top:1px solid #e5e7eb;">
+                <button type="button" id="offlineQueueSync"
+                        style="flex:1;padding:11px;border:none;border-radius:10px;cursor:pointer;
+                               background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-weight:700;font-size:13px;">
+                    <i class="fas fa-cloud-upload-alt"></i> Sync now
+                </button>
+                <button type="button" id="offlineQueueClose2"
+                        style="flex:1;padding:11px;border:1px solid #d1d5db;border-radius:10px;cursor:pointer;
+                               background:#fff;color:#374151;font-weight:700;font-size:13px;">Close</button>
+            </div>
+        </div>`;
+
+    document.body.appendChild(overlay);
+
+    const close = () => overlay.remove();
+    document.getElementById('offlineQueueClose')?.addEventListener('click', close);
+    document.getElementById('offlineQueueClose2')?.addEventListener('click', close);
+    overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+
+    document.getElementById('offlineQueueSync')?.addEventListener('click', async () => {
+        close();
+        await syncOfflineSales();
+    });
+
+    overlay.querySelectorAll('[data-discard]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-discard');
+            if (!id) return;
+            if (!confirm('Discard this offline sale? It will NOT be recorded on the server.')) return;
+            await window.OfflineStore.discard(id).catch(() => {});
+            refreshOfflineBadge();
+            openOfflineQueueModal();
+        });
+    });
+}
+
+/**
+ * OCR-first AI scan. Extracts label text on-device, sends only text to Gemini.
+ * @param {'pos'|'item'} context
+ */
+async function openAIScan(context = 'pos') {
+    if (!window.OCRScan) {
+        showToast('AI Scan is not available on this device', 'error');
+        return;
+    }
+    if (navigator.onLine === false) {
+        showToast('AI Scan needs internet. Barcode scanning still works offline.', 'warning');
+        return;
+    }
+
+    const hasCamera = await checkCameraAvailable();
+    if (!hasCamera) {
+        showToast('No camera available for AI scan', 'warning');
+        return;
+    }
+
+    window.OCRScan.open({
+        target: context,
+        onResult: (data) => _handleAIIdentified(data, context),
+        onError:  (msg)  => showToast(msg, 'error'),
+    });
+}
+
+async function _handleAIIdentified(data, context) {
+    if (!data) return;
+
+    // Item form context — fill the open form.
+    if (context === 'item') {
+        _applyAIResultToItemForm(data);
+        showToast(`AI filled: ${data.product_name || 'product'}`, 'success');
+        return;
+    }
+
+    // POS context — if the barcode already exists, add it straight to the cart.
+    if (data.barcode) {
+        try {
+            const item = await window.ItemsAPI.getByBarcode(data.barcode);
+            if (!item.is_active || item.stock_quantity <= 0) {
+                showToast(`⚠️ ${item.name} is out of stock`, 'warning');
+                return;
+            }
+            await addToCart(item.id, resolveTierUnitId(item, item.matched_tier));
+            showToast(`${item.name} added to cart`, 'success');
+            return;
+        } catch (_) { /* not in catalog — fall through to the item form */ }
+
+        const cached = window.OfflineStore
+            ? await window.OfflineStore.getByBarcode(data.barcode, AppState.branch?.id).catch(() => null)
+            : null;
+        if (cached) {
+            if (cached.stock_quantity <= 0) {
+                showToast(`⚠️ ${cached.name} is out of stock`, 'warning');
+                return;
+            }
+            if (!AppState.items.some(i => String(i.id) === String(cached.id))) AppState.items.push(cached);
+            await addToCart(cached.id, resolveTierUnitId(cached, cached.matched_tier));
+            showToast(`${cached.name} added to cart`, 'success');
+            return;
+        }
+    }
+
+    // New product — open the Add Item form pre-filled so the cashier only
+    // enters buy/sell price and stock.
+    openItemModal({
+        name: data.product_name || '',
+        barcode: data.barcode || '',
+        brand: data.brand || '',
+        description: data.description || '',
+        expiry_date: data.expiry_date || '',
+        category_id: data.category_id || '',
+        buy_price: 0,
+        sell_price: 0,
+        stock_quantity: 0,
+        min_stock_level: 10,
+    });
+    showToast('New product identified — set buy/sell price and save', 'info', 5000);
+}
+
+function _applyAIResultToItemForm(data) {
+    const setField = (id, value, overwrite = true) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (overwrite || !el.value) el.value = value ?? '';
+    };
+
+    setField('itemName', data.product_name || '', false);
+    setField('itemBarcode', data.barcode || '', false);
+    setField('itemBrand', data.brand || '', false);
+    setField('itemBrandName', data.brand || '', false);
+    setField('itemDescription', data.description || '', false);
+    setField('itemExpiryDate', data.expiry_date || '', false);
+    setField('pharmaExpiryDate', data.expiry_date || '', false);
+
+    if (data.category_id) {
+        const categoryEl = document.getElementById('itemCategory');
+        if (categoryEl && [...categoryEl.options].some(o => String(o.value) === String(data.category_id))) {
+            categoryEl.value = String(data.category_id);
+        }
+    }
+
+    // Move focus to price so the cashier can finish in one step.
+    document.getElementById('itemBuyPrice')?.focus();
 }
 
 async function loadBankAccountsForPayment() {
@@ -3008,7 +3450,7 @@ async function openItemBatchesModal(itemId) {
 }
 
 function openItemModal(item = null) {
-    document.getElementById('itemModalTitle').textContent = item ? 'Edit Item' : 'Add Item';
+    document.getElementById('itemModalTitle').textContent = item?.id ? 'Edit Item' : 'Add Item';
     const tenantSupportsPharma = isPharmaTenant();
     const pharmaFields = document.getElementById('pharmacyItemFields');
     updateItemPagePharmacyModeControl();
@@ -3513,6 +3955,20 @@ async function _handleScannedCode(code, context) {
         showToast(`✅ ${item.name} added to cart`, 'success');
         // Scanner intentionally stays open for continuous scanning
     } catch (err) {
+        // Offline fallback — sell straight from the cached catalog.
+        const cached = window.OfflineStore
+            ? await window.OfflineStore.getByBarcode(code, AppState.branch?.id).catch(() => null)
+            : null;
+
+        if (cached) {
+            if (!AppState.items.some(i => String(i.id) === String(cached.id))) {
+                AppState.items.push(cached);
+            }
+            await addToCart(cached.id, resolveTierUnitId(cached, cached.matched_tier));
+            showToast(`✅ ${cached.name} added to cart (offline)`, 'warning');
+            return;
+        }
+
         if (err?.status === 404 || err?.message?.includes('not found')) {
             showToast(`❌ Barcode "${code}" not found in system`, 'error');
         } else {
@@ -7779,6 +8235,10 @@ window.exportToExcel = exportToExcel;
 window.printReport   = printReport;
 window.openCamera    = openCamera;
 window.openScanner   = openScanner;
+window.openAIScan    = openAIScan;
+window.syncOfflineSales = syncOfflineSales;
+window.refreshOfflineBadge = refreshOfflineBadge;
+window.openOfflineQueueModal = openOfflineQueueModal;
 window.closeScanner  = closeScanner;
 window.switchCamera  = switchCamera;
 window.toggleTorch   = toggleTorch;
