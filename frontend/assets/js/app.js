@@ -126,10 +126,10 @@ function _applyBranchGuards(page) {
             }
             if (branchInactive) {
                 posOverlay.innerHTML = `
-                    <div style="width:72px;height:72px;border-radius:50%;
-                                background:#fef2f2;display:flex;align-items:center;
-                                justify-content:center;font-size:2rem;border:2px solid #ef4444;">
-                        🚫
+                    <div style="width:48px;height:48px;border-radius:50%;
+                                background:var(--danger-light);display:flex;align-items:center;
+                                justify-content:center;font-size:1.25rem;color:var(--danger);">
+                        <i class="fas fa-ban"></i>
                     </div>
                     <div>
                         <div style="font-size:1.1rem;font-weight:700;color:#ef4444;margin-bottom:6px;">
@@ -142,11 +142,11 @@ function _applyBranchGuards(page) {
                     </div>`;
             } else {
                 posOverlay.innerHTML = `
-                    <div style="width:72px;height:72px;border-radius:50%;
-                                background:var(--warning-ultra,#fffbeb);
+                    <div style="width:48px;height:48px;border-radius:50%;
+                                background:var(--warning-light);
                                 display:flex;align-items:center;justify-content:center;
-                                font-size:2rem;border:2px solid var(--warning,#f59e0b);">
-                        🏪
+                                font-size:1.25rem;color:var(--warning);">
+                        <i class="fas fa-store"></i>
                     </div>
                     <div>
                         <div style="font-size:1.1rem;font-weight:700;color:var(--text-1);margin-bottom:6px;">
@@ -469,15 +469,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // PWA offline/online detection
     window.addEventListener('offline', () => {
-        showToast('⚠️ You are offline — changes may not save until connection is restored', 'warning');
+        showToast('You are offline — changes may not save until connection is restored', 'warning');
         const badge = document.createElement('div');
         badge.id = '_offlineBadge';
         badge.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#f59e0b;color:#fff;text-align:center;font-size:12px;font-weight:600;padding:4px;z-index:9999;';
-        badge.textContent = '⚠️  No internet connection';
+        badge.textContent = 'No internet connection';
         if (!document.getElementById('_offlineBadge')) document.body.prepend(badge);
     });
     window.addEventListener('online', () => {
-        showToast('✅ Back online', 'success');
+        showToast('Back online', 'success');
         document.getElementById('_offlineBadge')?.remove();
         // Replay any sales completed while offline.
         syncOfflineSales({ silent: true });
@@ -742,137 +742,35 @@ function _injectDynamicCSS(p) {
     let el = document.getElementById(id);
     if (!el) { el = document.createElement('style'); el.id = id; document.head.appendChild(el); }
 
+    // Flat theme layer: brand colour is applied as solid fills only —
+    // no gradients, no glow, no coloured shadows.
     el.textContent = `
-        /* ── Sidebar ──────────────────────────────────── */
-        .sidebar {
-            background: linear-gradient(180deg, ${p.sidebarTop} 0%, ${p.sidebarBot} 100%) !important;
-        }
-        .sidebar-brand-icon {
-            background: ${p.primary} !important;
-            color: ${p.onPrimary} !important;
-        }
-        .nav-item.active {
-            background: linear-gradient(135deg, ${p.primary} 0%, ${p.primaryDark} 100%) !important;
-            color: ${p.onPrimary} !important;
-            box-shadow: 0 4px 14px rgba(${p.shadowRgb}, 0.45) !important;
-        }
-        .nav-item:hover:not(.active) {
-            background: rgba(255,255,255,0.1) !important;
-            color: white !important;
-        }
-
-        /* ── Buttons ──────────────────────────────────── */
+        .sidebar-brand-icon { background: ${p.primary} !important; color: ${p.onPrimary} !important; }
         .btn-primary {
-            background: linear-gradient(135deg, ${p.primary}, ${p.primaryDark}) !important;
+            background: ${p.primary} !important;
+            border-color: ${p.primary} !important;
             color: ${p.onPrimary} !important;
-            border: none !important;
-            box-shadow: 0 2px 8px rgba(${p.shadowRgb}, 0.3);
+            box-shadow: none !important;
         }
-        .btn-primary:hover {
-            background: linear-gradient(135deg, ${p.primaryDark}, ${p.primaryDarker}) !important;
-            box-shadow: 0 4px 16px rgba(${p.shadowRgb}, 0.45) !important;
-            transform: translateY(-1px);
-        }
-        .btn-secondary-accent {
-            background: ${p.secondary} !important;
-            color: #fff !important;
-        }
-        .btn-tertiary {
-            background: ${p.tertiary} !important;
-            color: #fff !important;
-        }
-
-        /* ── Inputs & Focus ───────────────────────────── */
+        .btn-primary:hover { background: ${p.primaryDark} !important; border-color: ${p.primaryDark} !important; box-shadow: none !important; transform: none !important; }
+        .btn-primary:disabled { background: var(--surface-2) !important; border-color: var(--border) !important; color: var(--text-3) !important; }
+        .btn-secondary-accent { background: ${p.secondary} !important; color: #fff !important; }
+        .btn-tertiary { background: ${p.tertiary} !important; color: #fff !important; }
         input:focus, select:focus, textarea:focus {
             border-color: ${p.primary} !important;
-            box-shadow: 0 0 0 3px rgba(${p.shadowRgb}, 0.15) !important;
+            box-shadow: inset 0 0 0 1px ${p.primary} !important;
             outline: none !important;
         }
-
-        /* ── Badges / Chips ───────────────────────────── */
-        .badge-primary {
-            background: ${p.primaryUltra} !important;
-            color: ${p.primaryDark} !important;
-            border: 1px solid ${p.primaryLight} !important;
-        }
-        .badge-secondary {
-            background: ${p.secondaryLight} !important;
-            color: ${p.secondary} !important;
-        }
-        .badge-tertiary {
-            background: ${p.tertiaryLight} !important;
-            color: ${p.tertiary} !important;
-        }
-
-        /* ── Tables: hover row ────────────────────────── */
-        tbody tr:hover {
-            background: ${p.primaryUltra} !important;
-        }
-
-        /* ── Active tab / underline ───────────────────── */
-        .tab-active, .tab.active {
-            color: ${p.primary} !important;
-            border-bottom-color: ${p.primary} !important;
-        }
-
-        /* ── Stat icon backgrounds ────────────────────── */
-        .stat-icon.blue, .stat-icon.primary {
-            background: rgba(${p.shadowRgb}, 0.12) !important;
-            color: ${p.primary} !important;
-        }
-        .stat-icon.secondary {
-            background: ${p.secondaryLight} !important;
-            color: ${p.secondary} !important;
-        }
-        .stat-icon.tertiary {
-            background: ${p.tertiaryLight} !important;
-            color: ${p.tertiary} !important;
-        }
-
-        /* ── Checkboxes & radio ───────────────────────── */
-        input[type=checkbox]:checked, input[type=radio]:checked {
-            accent-color: ${p.primary};
-        }
-
-        /* ── Scrollbar accent ─────────────────────────── */
-        ::-webkit-scrollbar-thumb {
-            background: ${p.primaryLight};
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: ${p.primary};
-        }
-
-        /* ── Report/card selected border ─────────────── */
-        .report-card-selected, .card-selected {
-            border-color: ${p.primary} !important;
-            box-shadow: 0 0 0 3px rgba(${p.shadowRgb}, 0.2) !important;
-        }
-
-        /* ── POS item selected ────────────────────────── */
-        .pos-item-selected, .item-card.selected {
-            border-color: ${p.primary} !important;
-            background: ${p.primaryUltra} !important;
-        }
-
-        /* ── Progress bars ────────────────────────────── */
-        .progress-bar, [role=progressbar] > div {
-            background: linear-gradient(90deg, ${p.primary}, ${p.secondary}) !important;
-        }
-
-        /* ── Links ────────────────────────────────────── */
-        a.primary-link, .text-primary-brand {
-            color: ${p.primary} !important;
-        }
-        a.primary-link:hover {
-            color: ${p.primaryDark} !important;
-        }
-
-        /* ── Notification bell badge ──────────────────── */
-        #notificationBadge {
-            background: ${p.primary} !important;
-        }
-
-        /* ── Settings color preview swatches ─────────── */
+        .badge-primary   { background: var(--primary-ultra) !important; color: ${p.primary} !important; border: none !important; }
+        .badge-secondary { background: ${p.secondaryLight} !important; color: ${p.secondary} !important; }
+        .badge-tertiary  { background: ${p.tertiaryLight} !important; color: ${p.tertiary} !important; }
+        .tab-active, .tab.active { color: ${p.primary} !important; border-bottom-color: ${p.primary} !important; }
+        input[type=checkbox]:checked, input[type=radio]:checked { accent-color: ${p.primary}; }
+        .report-card-selected, .card-selected { border-color: ${p.primary} !important; box-shadow: inset 0 0 0 1px ${p.primary} !important; }
+        .pos-item-selected, .item-card.selected { border-color: ${p.primary} !important; background: var(--primary-ultra) !important; }
+        .progress-bar, [role=progressbar] > div { background: ${p.primary} !important; }
+        a.primary-link, .text-primary-brand { color: ${p.primary} !important; }
+        a.primary-link:hover { color: ${p.primaryDark} !important; }
         .color-swatch-primary   { background: ${p.primary} !important; }
         .color-swatch-secondary { background: ${p.secondary} !important; }
         .color-swatch-tertiary  { background: ${p.tertiary} !important; }
@@ -958,7 +856,7 @@ async function handleChangePassword(e) {
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating…'; }
     try {
         await window.API.post('/auth/change-password', { old_password: cur, new_password: nw });
-        showToast('✅ Password changed successfully', 'success');
+        showToast('Password changed successfully', 'success');
         document.getElementById('changePasswordForm')?.reset();
     } catch (err) {
         showToast(err.message || 'Failed to change password', 'error');
@@ -1171,6 +1069,8 @@ function navigateTo(page) {
     // Show selected page
     const pageElement = document.getElementById(`${page}Page`);
     if (pageElement) pageElement.classList.add('active');
+    document.body.dataset.page = page;
+    window.scrollTo({ top: 0 });
     
     // Update title
     const titles = {
@@ -1393,13 +1293,11 @@ async function loadSalesChart() {
     const style   = getComputedStyle(document.documentElement);
     const primary = style.getPropertyValue('--primary').trim() || '#2563eb';
     const isDark  = document.documentElement.classList.contains('dark');
-    const gridCol = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
-    const textCol = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)';
+    const gridCol = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(20,20,18,0.06)';
+    const textCol = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(20,20,18,0.45)';
 
-    // Gradient fill
-    const gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, ctx.offsetHeight || 200);
-    gradient.addColorStop(0, isDark ? 'rgba(99,102,241,0.35)' : 'rgba(37,99,235,0.18)');
-    gradient.addColorStop(1, 'rgba(37,99,235,0)');
+    // Flat, low-contrast area fill (no gradient)
+    const fillCol = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(20,20,18,0.035)';
 
     AppState.salesChart = new Chart(ctx, {
         type: 'line',
@@ -1409,14 +1307,14 @@ async function loadSalesChart() {
                 label: 'Sales',
                 data: values,
                 borderColor: primary,
-                backgroundColor: gradient,
-                borderWidth: isMobile ? 2 : 2.5,
+                backgroundColor: fillCol,
+                borderWidth: 1.75,
                 fill: true,
-                tension: 0.42,
-                pointRadius: isMobile ? 0 : 3,           // hide dots on mobile — too crowded
-                pointHoverRadius: isMobile ? 5 : 5,
+                tension: 0.3,
+                pointRadius: 0,
+                pointHoverRadius: 4,
                 pointBackgroundColor: primary,
-                pointBorderColor: '#fff',
+                pointBorderColor: isDark ? '#171715' : '#fff',
                 pointBorderWidth: 2,
             }]
         },
@@ -1431,13 +1329,14 @@ async function loadSalesChart() {
                 legend: { display: false },
                 tooltip: {
                     enabled: true,
-                    backgroundColor: isDark ? '#1e293b' : '#fff',
-                    titleColor:      isDark ? '#e2e8f0' : '#1e293b',
-                    bodyColor:       isDark ? '#94a3b8' : '#475569',
-                    borderColor:     isDark ? '#334155' : '#e2e8f0',
+                    backgroundColor: isDark ? '#F2F2EE' : '#1B1B19',
+                    titleColor:      isDark ? '#5C5B56' : '#A3A29B',
+                    bodyColor:       isDark ? '#161614' : '#F4F4F0',
+                    borderColor:     'transparent',
                     borderWidth: 1,
                     padding: isMobile ? 10 : 12,
-                    cornerRadius: 10,
+                    cornerRadius: 8,
+                    displayColors: false,
                     titleFont: { size: isMobile ? 11 : 12, weight: '600' },
                     bodyFont:  { size: isMobile ? 12 : 13, weight: '700' },
                     callbacks: {
@@ -1503,17 +1402,9 @@ let _chartPeriodDays = 30;  // default
 async function changeSalesChartPeriod(days, btn) {
     _chartPeriodDays = days;
 
-    // Update button styles
-    document.querySelectorAll('.chart-period-btn').forEach(b => {
-        b.style.background   = 'var(--bg)';
-        b.style.color        = 'var(--text-2)';
-        b.style.borderColor  = 'var(--border)';
-    });
-    if (btn) {
-        btn.style.background  = 'var(--primary)';
-        btn.style.color       = '#fff';
-        btn.style.borderColor = 'var(--primary)';
-    }
+    // Update segmented control state
+    document.querySelectorAll('.chart-period-btn').forEach(b => b.classList.remove('active-period'));
+    if (btn) btn.classList.add('active-period');
 
     // Swap the DashboardAPI call period then reload
     const origFn = window.DashboardAPI.salesChart;
@@ -1529,8 +1420,8 @@ async function loadPOSData() {
         const grid = document.getElementById('productsGrid');
         if (grid) {
             grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:48px 16px;color:var(--text-2);">
-                <div style="font-size:2.5rem;margin-bottom:12px;">🚫</div>
-                <div style="font-size:1rem;font-weight:700;color:#ef4444;margin-bottom:8px;">Branch Deactivated</div>
+                <div style="font-size:1.5rem;margin-bottom:12px;color:var(--danger);"><i class="fas fa-ban"></i></div>
+                <div style="font-size:1rem;font-weight:650;color:var(--danger);margin-bottom:8px;">Branch deactivated</div>
                 <div style="font-size:.875rem;">This branch has been deactivated. Sales are not allowed.</div>
             </div>`;
         }
@@ -1634,41 +1525,29 @@ async function loadPOSItems() {
 function renderProductsGrid(items) {
     const grid = document.getElementById('productsGrid');
     if (!items?.length) {
-        grid.innerHTML = '<p class="col-span-full text-center text-gray-500 py-8">No items found</p>';
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+            <i class="fas fa-magnifying-glass"></i>
+            <h3>No items found</h3>
+            <p>Try a different name, barcode or category.</p>
+        </div>`;
         return;
     }
     grid.innerHTML = items.map(item => {
         const outOfStock = item.stock_quantity <= 0;
         const lowStock   = item.stock_quantity <= item.min_stock_level && item.stock_quantity > 0;
+        const stockCls   = outOfStock ? 'out' : lowStock ? 'low' : '';
+        const stockText  = outOfStock ? 'Out of stock' : `${item.stock_quantity} in stock`;
         return `
         <div class="product-card${outOfStock ? ' out-of-stock' : ''}"
-             onclick="${outOfStock ? '' : `addToCart('${item.id}')`}"
+             ${outOfStock ? '' : `onclick="addToCart('${item.id}')"`}
              title="${esc(item.name)}">
-            <!-- Product image / icon -->
-            <div style="aspect-ratio:1;background:var(--bg);border-radius:var(--radius);
-                        overflow:hidden;display:flex;align-items:center;justify-content:center;
-                        margin-bottom:.25rem;flex-shrink:0;">
-                ${item.image_url
-                    ? `<img src="${esc(item.image_url)}" alt="${esc(item.name)}"
-                           style="width:100%;height:100%;object-fit:cover"
-                           onerror="this.parentElement.innerHTML='<i class=\\'fas fa-box\\' style=\\'color:var(--text-3);font-size:1.25rem\\'></i>'">`
-                    : `<i class="fas fa-box" style="color:var(--text-3);font-size:1.25rem"></i>`
-                }
+            ${item.image_url ? `<div class="pc-thumb"><img src="${esc(item.image_url)}" alt="" loading="lazy"
+                           onerror="this.parentElement.remove()"></div>` : ''}
+            <p class="pc-name">${esc(item.name)}</p>
+            <div class="pc-meta">
+                <p class="pc-price">${formatCurrency(item.sell_price)}</p>
+                <p class="pc-stock ${stockCls}">${stockText}</p>
             </div>
-            <!-- Name -->
-            <p style="font-size:.6875rem;font-weight:600;color:var(--text-1);
-                       line-height:1.3;overflow:hidden;display:-webkit-box;
-                       -webkit-line-clamp:2;-webkit-box-orient:vertical;
-                       margin:0 0 .125rem;word-break:break-word;">${esc(item.name)}</p>
-            <!-- Price -->
-            <p style="font-size:.8125rem;font-weight:700;color:var(--primary);margin:0 0 .125rem">
-                ${formatCurrency(item.sell_price)}
-            </p>
-            <!-- Stock badge -->
-            <p style="font-size:.5625rem;font-weight:600;margin:0;
-                       color:${outOfStock ? 'var(--danger)' : lowStock ? '#f59e0b' : 'var(--text-3)'}">
-                ${outOfStock ? 'Out of stock' : `Stock: ${item.stock_quantity}`}
-            </p>
         </div>`;
     }).join('');
 }
@@ -2511,12 +2390,29 @@ function renderCart() {
     const container = document.getElementById('cartItems');
     const checkoutBtn = document.getElementById('checkoutBtn');
     
+    const _setCharge = (amt) => {
+        if (checkoutBtn) checkoutBtn.textContent = amt == null ? 'Charge' : `Charge ${formatCurrency(amt)}`;
+        // Mobile bottom bar: always-visible total + one-tap checkout
+        const bar = document.getElementById('mobileCartBar');
+        if (bar) {
+            const n = AppState.cart.reduce((a, i) => a + (i.quantity || 0), 0);
+            bar.classList.toggle('has-items', n > 0);
+            const c = document.getElementById('mcbCount'), t = document.getElementById('mcbTotal');
+            if (c) c.textContent = `${n} item${n === 1 ? '' : 's'}`;
+            if (t) t.textContent = amt == null ? formatCurrency(0) : formatCurrency(amt);
+        }
+    };
     if (AppState.cart.length === 0) {
-        container.innerHTML = '<p class="text-gray-500 text-center py-8">Cart is empty</p>';
+        container.innerHTML = `<div class="empty-state" style="padding:2.25rem 1rem;">
+            <i class="fas fa-basket-shopping"></i>
+            <h3>Cart is empty</h3>
+            <p>Tap a product or scan a barcode to add it.</p>
+        </div>`;
         document.getElementById('cartSubtotal').textContent = formatCurrency(0);
         document.getElementById('cartTax').textContent = formatCurrency(0);
         document.getElementById('cartTotal').textContent = formatCurrency(0);
         checkoutBtn.disabled = true;
+        _setCharge(null);
         return;
     }
 
@@ -2533,14 +2429,12 @@ function renderCart() {
     container.innerHTML = AppState.cart.map((item, index) => {
         const choices = itemUnitChoices(item);
         const unitSelect = choices.length ? `
-            <select onchange="updateCartLineUnit(${index}, this.value)"
-                    style="margin-top:4px;width:100%;font-size:11px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-1);padding:3px 5px;">
+            <select class="cart-select" onchange="updateCartLineUnit(${index}, this.value)">
                 ${choices.map(u => `<option value="${esc(u.id)}" ${String(item.unit_id || '') === String(u.id) ? 'selected' : ''}>${esc(u.label)}</option>`).join('')}
             </select>` : '';
         const batches = item.available_batches || [];
         const batchSelect = batches.length > 0 ? `
-            <select onchange="updateCartLineBatch(${index}, this.value)" title="Select specific batch (default: Auto FEFO)"
-                    style="margin-top:4px;width:100%;font-size:11px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-2);padding:3px 5px;">
+            <select class="cart-select" onchange="updateCartLineBatch(${index}, this.value)" title="Select specific batch (default: Auto FEFO)">
                 <option value="">Batch: Auto (FEFO)</option>
                 ${batches.map(b => {
                     const label = `${b.batch_number || 'Lot'} · Qty ${b.quantity_on_hand}${b.expiry_date ? ' · Exp ' + String(b.expiry_date).slice(0,10) : ''}`;
@@ -2549,71 +2443,30 @@ function renderCart() {
             </select>` : '';
         const baseQty = item.quantity * (item.unit_multiplier || resolveUnitMultiplier(item.item_id, item.base_unit_id, item.unit_id));
         return `
-        <div class="cart-item" style="display:flex;align-items:center;gap:8px;
-             padding:8px 4px;border-bottom:1px solid var(--border);">
-            <!-- Name + price -->
-            <div style="flex:1;min-width:0;">
-                <p style="font-size:12px;font-weight:600;color:var(--text-1);
-                           white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-                           margin:0 0 1px">${esc(item.name)}</p>
-                <p style="font-size:11px;color:var(--text-3);margin:0">${formatCurrency(item.sell_price)}</p>
-                ${item.base_unit_id ? `<p style="font-size:10px;color:var(--text-3);margin:1px 0 0">Stock use: ${baseQty} base unit${baseQty === 1 ? '' : 's'}</p>` : ''}
+        <div class="cart-item">
+            <div class="ci-main">
+                <p class="ci-name">${esc(item.name)}</p>
+                <p class="ci-sub">${formatCurrency(item.sell_price)}${item.base_unit_id ? ` · ${baseQty} base unit${baseQty === 1 ? '' : 's'}` : ''}</p>
                 ${unitSelect}
                 ${batchSelect}
             </div>
-            <!-- Qty controls -->
-            <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-                <button onclick="updateCartLineQuantity(${index}, ${item.quantity - 1})"
-                        style="width:26px;height:26px;border-radius:6px;border:1px solid var(--border);
-                               background:var(--bg);color:var(--text-2);cursor:pointer;
-                               display:flex;align-items:center;justify-content:center;
-                               font-size:12px;transition:var(--transition);"
-                        onmouseover="this.style.background='var(--primary)';this.style.color='#fff';this.style.borderColor='var(--primary)'"
-                        onmouseout="this.style.background='var(--bg)';this.style.color='var(--text-2)';this.style.borderColor='var(--border)'">
-                    <i class="fas fa-minus" style="font-size:10px"></i>
-                </button>
-                <input
-                    type="number"
-                    inputmode="numeric"
-                    pattern="[0-9]*"
-                    min="1"
-                    max="${Math.max(1, Math.floor(item.stock_quantity / (item.unit_multiplier || 1)))}"
-                    value="${item.quantity}"
-                    onchange="updateCartLineQuantity(${index}, parseInt(this.value)||1)"
-                    onkeydown="if(event.key==='Enter')this.blur();if(['-','.','+','e','E'].includes(event.key))event.preventDefault();"
-                    onfocus="this.select()"
-                    style="width:38px;height:26px;border-radius:6px;
-                           border:1.5px solid var(--primary);
-                           background:var(--surface);color:var(--text-1);
-                           font-size:13px;font-weight:700;text-align:center;
-                           outline:none;padding:0;
-                           -moz-appearance:textfield;appearance:textfield;"
-                >
-                <button onclick="updateCartLineQuantity(${index}, ${item.quantity + 1})"
-                        style="width:26px;height:26px;border-radius:6px;border:1px solid var(--border);
-                               background:var(--bg);color:var(--text-2);cursor:pointer;
-                               display:flex;align-items:center;justify-content:center;
-                               font-size:12px;transition:var(--transition);"
-                        onmouseover="this.style.background='var(--primary)';this.style.color='#fff';this.style.borderColor='var(--primary)'"
-                        onmouseout="this.style.background='var(--bg)';this.style.color='var(--text-2)';this.style.borderColor='var(--border)'">
-                    <i class="fas fa-plus" style="font-size:10px"></i>
-                </button>
+            <div class="ci-side">
+                <p class="ci-total">${formatCurrency(item.sell_price * item.quantity)}</p>
+                <div class="ci-stepper">
+                    <button type="button" aria-label="Decrease" onclick="updateCartLineQuantity(${index}, ${item.quantity - 1})"><i class="fas fa-minus"></i></button>
+                    <input type="number" inputmode="numeric" pattern="[0-9]*" min="1"
+                           max="${Math.max(1, Math.floor(item.stock_quantity / (item.unit_multiplier || 1)))}"
+                           value="${item.quantity}"
+                           onchange="updateCartLineQuantity(${index}, parseInt(this.value)||1)"
+                           onkeydown="if(event.key==='Enter')this.blur();if(['-','.','+','e','E'].includes(event.key))event.preventDefault();"
+                           onfocus="this.select()">
+                    <button type="button" aria-label="Increase" onclick="updateCartLineQuantity(${index}, ${item.quantity + 1})"><i class="fas fa-plus"></i></button>
+                </div>
+                <button type="button" class="ci-remove" onclick="removeCartLine(${index})">Remove</button>
             </div>
-            <!-- Line total + remove -->
-            <div style="text-align:right;flex-shrink:0;min-width:52px;">
-                <p style="font-size:12px;font-weight:700;color:var(--text-1);margin:0 0 2px">${formatCurrency(item.sell_price * item.quantity)}</p>
-                <button onclick="removeCartLine(${index})"
-                        style="background:none;border:none;cursor:pointer;
-                               color:var(--danger);font-size:11px;padding:0;
-                               transition:opacity .15s;"
-                        onmouseover="this.style.opacity='.7'"
-                        onmouseout="this.style.opacity='1'">
-                    <i class="fas fa-trash-alt"></i>
-                </button>
-            </div>
-        </div>
-    `;}).join('');
-    
+        </div>`;
+    }).join('');
+
     const subtotal = AppState.cart.reduce((sum, i) => sum + (i.sell_price * i.quantity), 0);
     const taxRate = AppState.organization?.tax_percentage || 10;
     const tax = subtotal * (taxRate / 100);
@@ -2624,6 +2477,7 @@ function renderCart() {
     document.getElementById('cartTaxRate').textContent = taxRate;
     document.getElementById('cartTotal').textContent = formatCurrency(total);
     checkoutBtn.disabled = false;
+    _setCharge(total);
 }
 
 function openPaymentModal() {
@@ -2864,7 +2718,7 @@ async function completeSale() {
         closeModal('paymentModal');
 
         if (_offlineQueued) {
-            showToast('📴 Sale saved offline — it will sync automatically when online', 'warning', 5500);
+            showToast('Sale saved offline — it will sync automatically when online', 'warning', 5500);
             refreshOfflineBadge();
             // Try again shortly in case the connection flickered back.
             setTimeout(() => syncOfflineSales({ silent: true }), 1500);
@@ -3020,7 +2874,7 @@ async function syncOfflineSales(opts = {}) {
         }
 
         if (result.synced > 0) {
-            showToast(`✅ Synced ${result.synced} offline sale${result.synced === 1 ? '' : 's'}`, 'success');
+            showToast(`Synced ${result.synced} offline sale${result.synced === 1 ? '' : 's'}`, 'success');
             loadPOSItems();
             loadDashboardData();
         }
@@ -3102,13 +2956,13 @@ async function openOfflineQueueModal() {
                 </div>
                 <button type="button" id="offlineQueueClose" aria-label="Close"
                         style="width:32px;height:32px;border:none;border-radius:8px;background:#f3f4f6;
-                               color:#374151;font-size:15px;cursor:pointer;flex-shrink:0;">✕</button>
+                               color:#374151;font-size:13px;cursor:pointer;flex-shrink:0;"><i class="fas fa-xmark"></i></button>
             </div>
             <div style="padding:6px 18px 10px;">${listHtml}</div>
             <div style="display:flex;gap:10px;padding:14px 18px;border-top:1px solid #e5e7eb;">
                 <button type="button" id="offlineQueueSync"
                         style="flex:1;padding:11px;border:none;border-radius:10px;cursor:pointer;
-                               background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-weight:700;font-size:13px;">
+                               background:var(--primary);color:var(--on-primary);font-weight:600;font-size:13px;">
                     <i class="fas fa-cloud-upload-alt"></i> Sync now
                 </button>
                 <button type="button" id="offlineQueueClose2"
@@ -3183,7 +3037,7 @@ async function _handleAIIdentified(data, context) {
         try {
             const item = await window.ItemsAPI.getByBarcode(data.barcode);
             if (!item.is_active || item.stock_quantity <= 0) {
-                showToast(`⚠️ ${item.name} is out of stock`, 'warning');
+                showToast(`${item.name} is out of stock`, 'warning');
                 return;
             }
             await addToCart(item.id, resolveTierUnitId(item, item.matched_tier));
@@ -3196,7 +3050,7 @@ async function _handleAIIdentified(data, context) {
             : null;
         if (cached) {
             if (cached.stock_quantity <= 0) {
-                showToast(`⚠️ ${cached.name} is out of stock`, 'warning');
+                showToast(`${cached.name} is out of stock`, 'warning');
                 return;
             }
             if (!AppState.items.some(i => String(i.id) === String(cached.id))) AppState.items.push(cached);
@@ -3826,7 +3680,7 @@ async function handleItemSubmit(e) {
         let errorMessage = error.message || 'Failed to save item';
         // 409 = duplicate barcode — show actionable message
         if (errorMessage.includes('already exists') || errorMessage.includes('already used')) {
-            showToast('⚠️ ' + errorMessage, 'error');
+            showToast('' + errorMessage, 'error');
         } else {
             showToast(errorMessage, 'error');
         }
@@ -3926,7 +3780,7 @@ async function _handleScannedCode(code, context) {
             }
 
             _setBarcodeFieldState('success', '');
-            showToast(`✅ "${item.name}" found — fields filled automatically`, 'success');
+            showToast(`"${item.name}" found — fields filled automatically`, 'success');
 
         } catch (err) {
             const notFound = err?.status === 404 || err?.message?.includes('not found');
@@ -3968,7 +3822,7 @@ async function _handleScannedCode(code, context) {
                     }
 
                     _setBarcodeFieldState('success', '');
-                    showToast(`✅ "${ext.name}" found via ${ext.source||'global database'} — review and save`, 'success');
+                    showToast(`"${ext.name}" found via ${ext.source||'global database'} — review and save`, 'success');
                 } else {
                     _setBarcodeFieldState('idle', '');
                     showToast(`Barcode ${code} not found anywhere — fill in details manually`, 'warning');
@@ -3987,11 +3841,11 @@ async function _handleScannedCode(code, context) {
     try {
         const item = await window.ItemsAPI.getByBarcode(code);
         if (!item.is_active || item.stock_quantity <= 0) {
-            showToast(`⚠️ ${item.name} is out of stock`, 'warning');
+            showToast(`${item.name} is out of stock`, 'warning');
             return; // scanner stays open — scan next product
         }
         await addToCart(item.id, resolveTierUnitId(item, item.matched_tier));
-        showToast(`✅ ${item.name} added to cart`, 'success');
+        showToast(`${item.name} added to cart`, 'success');
         // Scanner intentionally stays open for continuous scanning
     } catch (err) {
         // Offline fallback — sell straight from the cached catalog.
@@ -4004,12 +3858,12 @@ async function _handleScannedCode(code, context) {
                 AppState.items.push(cached);
             }
             await addToCart(cached.id, resolveTierUnitId(cached, cached.matched_tier));
-            showToast(`✅ ${cached.name} added to cart (offline)`, 'warning');
+            showToast(`${cached.name} added to cart (offline)`, 'warning');
             return;
         }
 
         if (err?.status === 404 || err?.message?.includes('not found')) {
-            showToast(`❌ Barcode "${code}" not found in system`, 'error');
+            showToast(`Barcode "${code}" not found in system`, 'error');
         } else {
             showToast(err?.message || 'Barcode lookup failed. Try again.', 'error');
         }
@@ -5925,14 +5779,14 @@ function _showNotifBanner(notif) {
     setTimeout(() => _shownTags.delete(tag), 10000);
 
     const config = {
-        new_sale:       { icon:'💰', color:'#22c55e', label:'Sale'   },
-        low_stock:      { icon:'📦', color:'#f59e0b', label:'Stock'  },
-        expiring_soon:  { icon:'⏰', color:'#ef4444', label:'Expiry' },
-        expiring_items: { icon:'⏰', color:'#ef4444', label:'Expiry' },
-        info:           { icon:'ℹ️',  color:'var(--primary)', label:'Info' },
-        warning:        { icon:'⚠️',  color:'#f59e0b', label:'Warning' },
-        error:          { icon:'🚨', color:'#ef4444', label:'Alert'  },
-        system_alert:   { icon:'🔔', color:'var(--primary)', label:'System' },
+        new_sale:       { icon:'<i class="fas fa-receipt"></i>', color:'var(--success)', label:'Sale'   },
+        low_stock:      { icon:'<i class="fas fa-box"></i>', color:'var(--warning)', label:'Stock'  },
+        expiring_soon:  { icon:'<i class="fas fa-clock"></i>', color:'var(--danger)', label:'Expiry' },
+        expiring_items: { icon:'<i class="fas fa-clock"></i>', color:'var(--danger)', label:'Expiry' },
+        info:           { icon:'<i class="fas fa-circle-info"></i>', color:'var(--primary)', label:'Info' },
+        warning:        { icon:'<i class="fas fa-triangle-exclamation"></i>', color:'var(--warning)', label:'Warning' },
+        error:          { icon:'<i class="fas fa-circle-exclamation"></i>', color:'var(--danger)', label:'Alert'  },
+        system_alert:   { icon:'<i class="fas fa-bell"></i>', color:'var(--primary)', label:'System' },
     };
     const c = config[type] || config.info;
 
@@ -5961,11 +5815,11 @@ function _showNotifBanner(notif) {
         position:fixed; bottom:80px; right:20px; z-index:9999;
         max-width:340px; min-width:280px;
         background:var(--surface); border:1px solid var(--border);
-        border-left:4px solid ${c.color};
-        border-radius:12px; padding:14px 16px;
-        box-shadow:0 8px 30px rgba(0,0,0,.18);
+        border-left:3px solid ${c.color};
+        border-radius:10px; padding:12px 14px;
+        box-shadow:var(--shadow-lg);
         display:flex; align-items:flex-start; gap:12px;
-        animation:_notifIn .3s cubic-bezier(.34,1.56,.64,1);
+        animation:_notifIn .2s cubic-bezier(.2,.8,.2,1);
         cursor:pointer; transition:opacity .2s, transform .2s;
         font-family:inherit; overflow:hidden;
     `;
@@ -5974,7 +5828,7 @@ function _showNotifBanner(notif) {
             @keyframes _notifIn{from{transform:translateX(110%);opacity:0}to{transform:none;opacity:1}}
             @keyframes _notifOut{to{transform:translateX(110%);opacity:0}}
         </style>
-        <span style="font-size:22px;line-height:1;flex-shrink:0;margin-top:2px">${c.icon}</span>
+        <span style="font-size:14px;line-height:1;flex-shrink:0;margin-top:3px;color:${c.color}">${c.icon}</span>
         <div style="flex:1;min-width:0">
             <div style="font-size:13px;font-weight:700;color:var(--text-1);margin-bottom:3px;
                         display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
@@ -5989,7 +5843,7 @@ function _showNotifBanner(notif) {
             background:none;border:none;cursor:pointer;
             color:var(--text-3);font-size:16px;padding:0;
             line-height:1;flex-shrink:0;margin-top:1px;
-            transition:color .15s;">✕</button>
+            transition:color .15s;"><i class="fas fa-xmark"></i></button>
     `;
 
     // Dismiss button
@@ -6401,7 +6255,7 @@ async function refreshPushStatus() {
         if (sub && perm === 'granted' && backendStatus.subscribed) {
             dot.style.background = '#22c55e';
             if (card) { card.style.borderColor = '#86efac'; card.style.background = '#f0fdf4'; }
-            title.textContent  = '✅ Push notifications active';
+            title.textContent  = 'Push notifications active';
             detail.textContent = 'You will receive alerts even when the app is closed';
             if (disBtn) disBtn.style.display = 'inline-flex';
             if (tstBtn) tstBtn.style.display = 'inline-flex';
@@ -6498,7 +6352,7 @@ async function handleBranchChange(e) {
             AppState.branch = branch;
             localStorage.setItem(window.AppConfig?.STORAGE_KEYS?.BRANCH || 'rf_branch', JSON.stringify(branch));
             if (branch.is_active === false) {
-                showToast(`⚠️ ${branch.name} is deactivated — POS and item creation are blocked`, 'warning');
+                showToast(`${branch.name} is deactivated — POS and item creation are blocked`, 'warning');
             } else {
                 showToast(`Switched to ${branch.name}`, 'success');
             }
@@ -7867,7 +7721,7 @@ function logout() {
 function formatCurrency(amount) {
     const currency = AppState.organization?.currency || 'ETB';
     const symbols = { USD: '$', EUR: '€', GBP: '£', KES: 'KSh', NGN: '₦', ETB: 'Br' };
-    return `${symbols[currency] || 'Br'}${(amount || 0).toFixed(2)}`;
+    return `${symbols[currency] || 'Br'}${Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function formatDate(dateStr) {
@@ -8068,12 +7922,12 @@ async function populateSalesPaymentFilterOptions() {
         const mobileGrp = document.getElementById('mobileAccountOptions');
         if (bankGrp) {
             bankGrp.innerHTML = bankAccts.map(a =>
-                `<option value="bank:${esc(a.id)}">🏦 ${esc(a.account_name)}${a.bank_name ? ' (' + esc(a.bank_name) + ')' : ''}</option>`
+                `<option value="bank:${esc(a.id)}">${esc(a.account_name)}${a.bank_name ? ' (' + esc(a.bank_name) + ')' : ''}</option>`
             ).join('');
         }
         if (mobileGrp) {
             mobileGrp.innerHTML = mobileAccts.map(a =>
-                `<option value="mobile_money:${esc(a.id)}">📱 ${esc(a.account_name)}${a.bank_name ? ' (' + esc(a.bank_name) + ')' : ''}</option>`
+                `<option value="mobile_money:${esc(a.id)}">${esc(a.account_name)}${a.bank_name ? ' (' + esc(a.bank_name) + ')' : ''}</option>`
             ).join('');
         }
     } catch (e) { console.error('Failed to load payment filter options:', e); }
@@ -8214,7 +8068,7 @@ async function sendTestPush() {
         });
         const data = await resp.json();
         if (data.sent > 0) {
-            showToast(`✅ Test push sent to ${data.sent} device(s)! Close this tab and wait a few seconds.`, 'success');
+            showToast(`Test push sent to ${data.sent} device(s)! Close this tab and wait a few seconds.`, 'success');
         } else {
             const detail = data.results?.[0]?.detail || 'Unknown error';
             showToast(`Push send failed: ${detail}`, 'error');
@@ -8491,7 +8345,7 @@ const PhoneCamera = (() => {
         }
         if (connectedDiv) connectedDiv.style.display = 'block';
         if (connectedName) connectedName.textContent = deviceName;
-        showToast(`📱 ${deviceName} connected as camera`, 'success');
+        showToast(`${deviceName} connected as camera`, 'success');
     }
 
     function _onPhoneDisconnected() {
@@ -8522,7 +8376,7 @@ const PhoneCamera = (() => {
         _dismissWaitModal();
         if (data?.type === 'barcode' && data?.value) {
             const code = data.value;
-            showToast(`📱 Barcode from phone: ${code}`, 'success');
+            showToast(`Barcode from phone: ${code}`, 'success');
             // Route to current context
             if (AppState.currentPage === 'pos') {
                 _handleScannedCode(code, 'pos');
@@ -8533,7 +8387,7 @@ const PhoneCamera = (() => {
                 _handleScannedCode(code, AppState.currentPage === 'pos' ? 'pos' : 'item');
             }
         } else if (data?.type === 'photo' && data?.value) {
-            showToast('📱 Photo received from phone', 'success');
+            showToast('Photo received from phone', 'success');
             // If Fast Scan is open and waiting for an expiry photo, use it
             if (typeof FastScan !== 'undefined' && window.FastScan?._setPhonePhoto) {
                 window.FastScan._setPhonePhoto(data.value);
@@ -8739,7 +8593,7 @@ async function confirmReturn() {
 
     try {
         const result = await window.API.post(`/sales/${_returnSaleId}/return`, { items: returnItems, reason });
-        showToast(`✅ Return processed — Credit ${result.credit_invoice} · Refund ${formatCurrency(result.refund_amount)}`, 'success');
+        showToast(`Return processed — Credit ${result.credit_invoice} · Refund ${formatCurrency(result.refund_amount)}`, 'success');
         closeModal('returnModal');
         if (typeof loadSales === 'function') loadSales();
     } catch (err) {
@@ -8771,7 +8625,7 @@ async function exportInventoryCSV() {
         a.download = `inventory_${new Date().toISOString().slice(0,10)}.csv`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast('✅ Inventory exported', 'success');
+        showToast('Inventory exported', 'success');
     } catch (e) {
         showToast(e.message || 'Export failed', 'error');
     } finally {
@@ -8846,7 +8700,7 @@ async function processBulkStockAdj() {
 
     if (errors.length) {
         document.getElementById('_bulkAdjResult').innerHTML =
-            `<span style="color:var(--danger);">⚠️ Errors:<br>${errors.map(e=>`• ${esc(e)}`).join('<br>')}</span>`;
+            `<span style="color:var(--danger);">Errors:<br>${errors.map(e=>`• ${esc(e)}`).join('<br>')}</span>`;
         if (!adjustments.length) return;
     }
 
@@ -8855,9 +8709,9 @@ async function processBulkStockAdj() {
 
     try {
         const result = await window.API.post('/items/bulk-stock-adjust', { adjustments });
-        showToast(`✅ Adjusted ${result.adjusted} items${result.failed ? ` · ${result.failed} failed` : ''}`, 'success');
+        showToast(`Adjusted ${result.adjusted} items${result.failed ? ` · ${result.failed} failed` : ''}`, 'success');
         document.getElementById('_bulkAdjResult').innerHTML =
-            `<span style="color:#10b981;">✅ ${result.adjusted} items adjusted${result.failed ? `, ${result.failed} failed` : ''}</span>`;
+            `<span style="color:var(--success);">${result.adjusted} items adjusted${result.failed ? `, ${result.failed} failed` : ''}</span>`;
         loadItems();
         if (result.failed === 0) setTimeout(() => closeModal('_bulkAdjModal'), 1500);
     } catch (e) {
