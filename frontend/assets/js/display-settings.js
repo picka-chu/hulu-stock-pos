@@ -70,7 +70,7 @@
   const css = document.createElement('style');
   css.textContent = `
     html { font-size: calc(16px * var(--user-font-scale, 1)); }
-    body { font-family: var(--user-font-family, "Inter", "Geist", system-ui, sans-serif); }
+    body { font-family: var(--user-font-family, "Inter", "Geist", system-ui, sans-serif); font-size: calc(14px * var(--user-font-scale, 1)); }
     html[data-display-density="compact"] .data-table th,
     html[data-display-density="compact"] .data-table td { padding-top: .48rem; padding-bottom: .48rem; }
     html[data-display-density="compact"] .card-header { min-height: 50px; padding-top: .75rem; padding-bottom: .75rem; }
