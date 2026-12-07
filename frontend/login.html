@@ -5,7 +5,7 @@
     <title>Login - Hulu Stock</title>
     <!-- PWA -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#F6F6F3">
+    <meta name="theme-color" content="#2457D6">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -52,6 +52,25 @@
         .error-box { display: none; margin-top: 1rem; padding: .625rem .75rem; border-radius: 8px; font-size: .8125rem; background: var(--danger-light); color: var(--danger); }
         .error-box.show { display: block; }
         .foot { margin-top: 2rem; color: var(--text-3); font-size: .75rem; }
+
+        /* Premium blue login refresh */
+        :root { --bg:#F5F7FB; --surface:#fff; --border:#E5EAF2; --border-strong:#D5DDE9; --text-1:#172033; --text-2:#58657A; --text-3:#8792A5; --primary:#2457D6; --primary-dark:#1D46B5; }
+        @media (prefers-color-scheme:dark) { :root { --bg:#0E1524; --surface:#151F31; --border:#29364B; --border-strong:#394860; --text-1:#F1F5FC; --text-2:#B2BED0; --text-3:#8190A7; --primary:#78A2FF; --primary-dark:#6592F5; } }
+        body { background:var(--bg); }
+        .wrap { padding:2rem 1.25rem; }
+        .login-card { max-width:420px; padding:2.25rem; background:var(--surface); border:1px solid var(--border); border-radius:18px; box-shadow:0 12px 36px rgba(20,35,65,.07); }
+        .brand { margin-bottom:2.5rem; }
+        .brand-mark { width:36px; height:36px; border-radius:10px; font-size:15px; }
+        .brand-name { font-size:1rem; font-weight:700; }
+        h1 { font-size:1.75rem; font-weight:700; letter-spacing:-.04em; }
+        .sub { margin:.5rem 0 2rem; line-height:1.6; }
+        label { font-size:.8125rem; font-weight:600; color:var(--text-2); }
+        .field { margin-bottom:1.125rem; }
+        .input-field { height:46px; border-radius:10px; border-color:var(--border-strong); }
+        .input-field:focus { box-shadow:0 0 0 3px rgba(36,87,214,.12); }
+        .btn-login { height:46px; margin-top:.75rem; border-radius:10px; font-size:.9rem; }
+        .foot { margin-top:2.25rem; }
+        @media (max-width:480px) { .login-card { padding:1.5rem; border-radius:14px; } }
     </style>
 </head>
 <body>
