@@ -949,6 +949,48 @@
             <div id="settingsPage" class="page-content">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
+<div class="card lg:col-span-2" id="displaySettingsCard">
+  <div class="card-header">
+    <h3 class="card-title"><i class="fas fa-sliders-h mr-2" style="color:var(--primary)"></i>Display settings</h3>
+    <span style="font-size:11px;color:var(--text-3)">This device</span>
+  </div>
+  <div class="card-body">
+    <p style="font-size:13px;color:var(--text-2);margin-bottom:4px">Make HuluStock easier to read and comfortable to use. Your choices are applied instantly and saved in this browser.</p>
+    <div class="display-setting-row">
+      <div class="display-setting-copy"><span class="display-setting-title">Interface text size <strong id="displayFontValue" style="color:var(--primary);margin-left:6px">100%</strong></span><span class="display-setting-help">Adjust labels, menus, forms and most interface text.</span></div>
+      <div class="display-control"><input id="displayFontSize" type="range" min="85" max="125" step="5" value="100" aria-label="Interface text size"></div>
+    </div>
+    <div class="display-setting-row">
+      <div class="display-setting-copy"><label class="display-setting-title" for="displayDensity">Layout density</label><span class="display-setting-help">Choose more breathing room or fit more rows on screen.</span></div>
+      <select class="form-select display-control" id="displayDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select>
+    </div>
+    <div class="display-setting-row">
+      <div class="display-setting-copy"><label class="display-setting-title" for="displayFontFamily">Font style</label><span class="display-setting-help">Use the clean HuluStock typeface or your device's system font.</span></div>
+      <select class="form-select display-control" id="displayFontFamily"><option value="inter">Inter / Geist</option><option value="system">System default</option></select>
+    </div>
+    <div class="display-setting-row">
+      <div class="display-setting-copy"><label class="display-setting-title" for="displayReducedMotion">Reduce motion</label><span class="display-setting-help">Minimize transitions and animation throughout the interface.</span></div>
+      <input class="display-switch" id="displayReducedMotion" type="checkbox">
+    </div>
+    <div class="display-setting-row">
+      <div class="display-setting-copy"><label class="display-setting-title" for="displayHighContrast">Higher contrast</label><span class="display-setting-help">Strengthen text and borders for improved readability.</span></div>
+      <input class="display-switch" id="displayHighContrast" type="checkbox">
+    </div>
+    <div id="displayPreview">
+      <div style="font-size:11px;color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:.05em">Live preview</div>
+      <div class="display-preview-row" style="padding:12px 10px">
+        <div style="font-weight:650">Today's sales</div>
+        <div style="font-size:.86em;color:var(--text-2);margin-top:2px">A sample card using your selected display settings.</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px">
+      <small id="displaySavedStatus" style="font-size:11px;color:var(--text-3)">Changes are applied automatically and saved on this device.</small>
+      <button type="button" class="btn btn-secondary" id="displayReset"><i class="fas fa-undo"></i> Reset display</button>
+    </div>
+  </div>
+</div>
+
+
                     <!-- ── Profile Settings ── -->
                     <div class="card">
                         <div class="card-header"><h3 class="card-title">Profile Settings</h3></div>
@@ -3320,3 +3362,4 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
 })();
 </script>
 \n
+<script src="assets/js/display-settings.js"></script>
