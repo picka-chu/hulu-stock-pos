@@ -16,7 +16,7 @@
  *   • Push notifs      → unchanged
  */
 
-const SW_VERSION   = 'xpos-sw-v2.1';
+const SW_VERSION   = 'xpos-sw-v2.3';
 const CACHE_SHELL  = `xpos-shell-${SW_VERSION}`;
 const CACHE_ASSETS = `xpos-assets-${SW_VERSION}`;
 const CACHE_PAGES  = `xpos-pages-${SW_VERSION}`;
@@ -40,6 +40,7 @@ const SHELL_FILES = [
   '/assets/js/fast-scan.js',
   '/assets/js/smart-scan.js',
   '/assets/js/quick-update.js',
+  '/assets/js/display-settings.js',
 ];
 
 const CACHEABLE_CDN_HOSTS = [
