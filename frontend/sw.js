@@ -16,7 +16,7 @@
  *   • Push notifs      → unchanged
  */
 
-const SW_VERSION   = 'xpos-sw-v1.5';
+const SW_VERSION   = 'xpos-sw-v2.0';
 const CACHE_SHELL  = `xpos-shell-${SW_VERSION}`;
 const CACHE_ASSETS = `xpos-assets-${SW_VERSION}`;
 const CACHE_PAGES  = `xpos-pages-${SW_VERSION}`;
@@ -29,6 +29,7 @@ const SHELL_FILES = [
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
   '/icons/apple-touch-icon.png',
+  '/assets/css/design-system.css',
   '/assets/js/app.js',
   '/assets/js/api.js',
   '/assets/js/config.js',

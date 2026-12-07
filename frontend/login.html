@@ -5,7 +5,7 @@
     <title>Login - Hulu Stock</title>
     <!-- PWA -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#1a8fff">
+    <meta name="theme-color" content="#F6F6F3">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -24,106 +24,63 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <!-- Tailwind -->
-    <script src="https://cdn.tailwindcss.com"></script>
 
     <!-- Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100dvh;
-        }
-
-        .login-card {
-            background: white;
-            border-radius: 16px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-        }
-
-        .input-field {
-            width: 100%;
-            padding: 0.75rem 1rem;
-            border: 2px solid #E5E7EB;
-            border-radius: 8px;
-            transition: 0.2s;
-            font-size: 16px; /* prevent iOS zoom */
-            font-family: inherit;
-        }
-
-        .input-field:focus {
-            outline: none;
-            border-color: #2563EB;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-        }
-
-        .btn-login {
-            width: 100%;
-            padding: 0.875rem;
-            background: #2563EB;
-            color: white;
-            border-radius: 8px;
-            font-weight: 600;
-            transition: 0.2s;
-            font-size: 15px;
-            min-height: 48px; /* comfortable touch target */
-            cursor: pointer;
-            border: none;
-        }
-
-        .btn-login:hover { background: #1D4ED8; }
-        .btn-login:active { transform: scale(.98); }
-
-        .error-box {
-            display: none;
-            padding: 0.75rem;
-            border-radius: 8px;
-            margin-top: 1rem;
-            font-size: 0.875rem;
-            background: #FEF2F2;
-            border: 1px solid #FECACA;
-            color: #991B1B;
-        }
+        :root { --bg:#F6F6F3; --surface:#fff; --border:#E6E5E0; --border-strong:#D3D2CB; --text-1:#161614; --text-2:#5C5B56; --text-3:#8E8D86; --primary:#2563EB; --primary-dark:#1D4ED8; --danger:#BF2F26; --danger-light:#FBE9E7; }
+        @media (prefers-color-scheme: dark) { :root { --bg:#0E0E0D; --surface:#171715; --border:#2A2A27; --border-strong:#3A3A36; --text-1:#F2F2EE; --text-2:#A3A29B; --text-3:#75746E; --danger:#F0786F; --danger-light:rgba(191,47,38,.18); } }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: 'Geist','Inter',-apple-system,sans-serif; background: var(--bg); color: var(--text-1); min-height: 100dvh; -webkit-font-smoothing: antialiased; letter-spacing: -.005em; }
+        .wrap { min-height: 100dvh; display: grid; place-items: center; padding: 1.25rem; }
+        .login-card { width: 100%; max-width: 380px; }
+        .brand { display: flex; align-items: center; gap: .625rem; margin-bottom: 2rem; }
+        .brand-mark { width: 28px; height: 28px; border-radius: 7px; background: var(--primary); display: grid; place-items: center; color: #fff; font-size: 13px; font-weight: 700; }
+        .brand-name { font-size: .9375rem; font-weight: 650; letter-spacing: -.02em; }
+        h1 { margin: 0; font-size: 1.5rem; font-weight: 650; letter-spacing: -.03em; }
+        .sub { margin: .375rem 0 1.75rem; color: var(--text-2); font-size: .875rem; }
+        label { display: block; margin-bottom: .375rem; font-size: .8125rem; font-weight: 550; }
+        .field { margin-bottom: 1rem; }
+        .input-field { width: 100%; height: 42px; padding: 0 .875rem; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text-1); font: inherit; font-size: 16px; transition: border-color .12s; }
+        .input-field:hover { border-color: var(--text-3); }
+        .input-field:focus { outline: none; border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+        .btn-login { width: 100%; height: 44px; margin-top: .5rem; background: var(--primary); color: #fff; border: 0; border-radius: 8px; font: inherit; font-weight: 600; font-size: .9375rem; cursor: pointer; transition: background .12s; }
+        .btn-login:hover { background: var(--primary-dark); }
+        .btn-login:disabled { opacity: .6; cursor: wait; }
+        .hidden { display: none; }
+        .error-box { display: none; margin-top: 1rem; padding: .625rem .75rem; border-radius: 8px; font-size: .8125rem; background: var(--danger-light); color: var(--danger); }
         .error-box.show { display: block; }
-
-        @media (max-width: 480px) {
-            .login-card { border-radius: 12px; padding: 1.5rem !important; }
-        }
+        .foot { margin-top: 2rem; color: var(--text-3); font-size: .75rem; }
     </style>
 </head>
-<body class="flex items-center justify-center min-h-screen p-4">
+<body>
+<div class="wrap">
+    <div class="login-card">
+        <div class="brand"><div class="brand-mark">H</div><span class="brand-name">Hulu Stock</span></div>
+        <h1>Sign in</h1>
+        <p class="sub">Enter your email and password to continue.</p>
 
-    <div class="login-card w-full max-w-md p-8">
-        <div class="text-center mb-8">
-            <h1 class="text-2xl font-bold text-gray-800">Hulu Stock</h1>
-            <p class="text-gray-500 mt-2">Sign in to your account</p>
-        </div>
-
-        <form id="loginForm" class="space-y-4">
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                <input type="email" id="email" class="input-field" required>
+        <form id="loginForm">
+            <div class="field">
+                <label for="email">Email</label>
+                <input type="email" id="email" class="input-field" autocomplete="username" required>
             </div>
-
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                <input type="password" id="password" class="input-field" required>
+            <div class="field">
+                <label for="password">Password</label>
+                <input type="password" id="password" class="input-field" autocomplete="current-password" required>
             </div>
-
             <button type="submit" id="loginBtn" class="btn-login">
-                <span id="btnText">Sign In</span>
-                <span id="btnLoading" class="hidden">Signing in...</span>
+                <span id="btnText">Sign in</span>
+                <span id="btnLoading" class="hidden">Signing in…</span>
             </button>
         </form>
 
         <div id="errorBox" class="error-box"></div>
 
-        <p class="text-center text-gray-400 text-sm mt-6">
-            © 2026 Hulu Stock
-        </p>
+        <p class="foot">© 2026 Hulu Stock</p>
     </div>
+</div>
 
     <!-- Scripts -->
     <script src="assets/js/config.js"></script>

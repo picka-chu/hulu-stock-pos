@@ -6,7 +6,7 @@
     <title>HuluStock — Point of Sale</title>
     <!-- PWA -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#1a8fff">
+    <meta name="theme-color" content="#F6F6F3">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -43,1040 +43,15 @@
     </script>
     
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
     <!-- Custom Styles -->
-    <style>
-        /* ═══════════════════════════════════════════════════════════
-           DESIGN TOKENS
-        ═══════════════════════════════════════════════════════════ */
-        :root {
-            --primary:         #2563EB;
-            --primary-dark:    #1D4ED8;
-            --primary-darker:  #1E40AF;
-            --primary-light:   #BFDBFE;
-            --primary-ultra:   #EFF6FF;
-            --secondary:       #10B981;
-            --secondary-light: #D1FAE5;
-            --tertiary:        #8B5CF6;
-            --tertiary-light:  #EDE9FE;
-            --sidebar-top:     #1e293b;
-            --sidebar-bot:     #0f172a;
-            --on-primary:      #ffffff;
-            --on-primary-dark: #ffffff;
-            --primary-shadow:  37,99,235;
-
-            --primary-color:   var(--primary);
-            --secondary-color: var(--secondary);
-
-            --danger:          #EF4444;
-            --danger-light:    #FEE2E2;
-            --warning:         #F59E0B;
-            --warning-light:   #FEF3C7;
-            --success:         #10B981;
-            --success-light:   #D1FAE5;
-            --danger-color:    var(--danger);
-            --warning-color:   var(--warning);
-
-            --bg:              #F1F5F9;
-            --bg-color:        #F1F5F9;
-            --surface:         #FFFFFF;
-            --card-bg:         #FFFFFF;
-            --surface-raised:  #FFFFFF;
-            --border:          #E2E8F0;
-            --border-color:    #E2E8F0;
-            --text-1:          #0F172A;
-            --text-2:          #475569;
-            --text-3:          #94A3B8;
-            --text-primary:    #0F172A;
-            --text-secondary:  #475569;
-
-            --sidebar-w:       260px;
-            --sidebar-width:   260px;
-            --header-h:        60px;
-            --radius-sm:       6px;
-            --radius:          10px;
-            --radius-lg:       14px;
-            --radius-xl:       18px;
-            --shadow-sm:       0 1px 3px rgba(0,0,0,.08);
-            --shadow:          0 4px 16px rgba(0,0,0,.08);
-            --shadow-lg:       0 12px 40px rgba(0,0,0,.12);
-            --transition:      all .2s cubic-bezier(.4,0,.2,1);
-        }
-
-        /* ── Dark mode ──────────────────────────────────────────── */
-        .dark {
-            --bg:           #0F172A;
-            --bg-color:     #0F172A;
-            --surface:      #1E293B;
-            --card-bg:      #1E293B;
-            --surface-raised:#273449;
-            --border:       #334155;
-            --border-color: #334155;
-            --text-1:       #F8FAFC;
-            --text-2:       #94A3B8;
-            --text-3:       #64748B;
-            --text-primary: #F8FAFC;
-            --text-secondary:#94A3B8;
-        }
-
-        /* ═══════════════════════════════════════════════════════════
-           BASE
-        ═══════════════════════════════════════════════════════════ */
-        *, *::before, *::after { box-sizing: border-box; }
-
-        html { scroll-behavior: smooth; }
-
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: var(--bg);
-            color: var(--text-1);
-            font-size: 14px;
-            line-height: 1.5;
-            -webkit-font-smoothing: antialiased;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        /* ═══════════════════════════════════════════════════════════
-           SIDEBAR
-        ═══════════════════════════════════════════════════════════ */
-        .sidebar {
-            position: fixed;
-            left: 0; top: 0;
-            width: var(--sidebar-w);
-            height: 100dvh;          /* dynamic viewport on mobile */
-            background: linear-gradient(180deg, var(--sidebar-top) 0%, var(--sidebar-bot) 100%);
-            z-index: 1000;
-            display: flex;
-            flex-direction: column;
-            transition: transform .3s cubic-bezier(.4,0,.2,1);
-            transform: translateX(calc(-1 * var(--sidebar-w)));
-            will-change: transform;
-            overflow: hidden;
-        }
-        .sidebar.active {
-            transform: translateX(0);
-        }
-
-        .sidebar-brand {
-            padding: 1.125rem 1rem;
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            display: flex;
-            align-items: center;
-            gap: .75rem;
-            flex-shrink: 0;
-        }
-
-        .sidebar-brand-icon {
-            width: 40px; height: 40px;
-            background: var(--primary);
-            border-radius: var(--radius);
-            display: flex; align-items: center; justify-content: center;
-            flex-shrink: 0;
-            box-shadow: 0 4px 12px rgba(var(--primary-shadow),.4);
-        }
-        .sidebar-brand-icon i { color: var(--on-primary); font-size: 1.1rem; }
-
-        .sidebar-brand-text {
-            color: #fff;
-            font-size: 1.125rem;
-            font-weight: 700;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .sidebar-nav {
-            flex: 1;
-            overflow-y: auto;
-            padding: .75rem;
-            scrollbar-width: thin;
-            scrollbar-color: rgba(255,255,255,.1) transparent;
-        }
-        .sidebar-nav::-webkit-scrollbar { width: 4px; }
-        .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 4px; }
-
-        .sidebar-section-title {
-            color: rgba(255,255,255,.35);
-            font-size: .65rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .08em;
-            padding: .875rem .75rem .375rem;
-            margin-top: .25rem;
-        }
-
-        .nav-item {
-            display: flex;
-            align-items: center;
-            gap: .75rem;
-            padding: .65rem .875rem;
-            border-radius: var(--radius-sm);
-            color: rgba(255,255,255,.65);
-            text-decoration: none;
-            transition: var(--transition);
-            cursor: pointer;
-            margin-bottom: 2px;
-            width: 100%;
-            min-height: 42px;       /* touch target */
-            border: none;
-            background: transparent;
-        }
-        .nav-item:hover { background: rgba(255,255,255,.08); color: #fff; }
-        .nav-item.active {
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-            color: var(--on-primary);
-            box-shadow: 0 3px 12px rgba(var(--primary-shadow),.45);
-        }
-        .nav-item i {
-            width: 18px; text-align: center;
-            flex-shrink: 0; font-size: .9rem;
-        }
-        .nav-item span {
-            font-size: .8125rem; font-weight: 500;
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        }
-
-        .sidebar-footer {
-            padding: .875rem;
-            border-top: 1px solid rgba(255,255,255,.08);
-            flex-shrink: 0;
-        }
-        .sidebar-user {
-            display: flex; align-items: center; gap: .75rem;
-            padding: .625rem .75rem;
-            border-radius: var(--radius);
-            background: rgba(255,255,255,.05);
-        }
-        .sidebar-user-avatar {
-            width: 36px; height: 36px;
-            background: linear-gradient(135deg, var(--secondary) 0%, #059669 100%);
-            border-radius: var(--radius-sm);
-            display: flex; align-items: center; justify-content: center;
-            flex-shrink: 0;
-        }
-        .sidebar-user-avatar i { color: #fff; font-size: .875rem; }
-        .sidebar-user-info { flex: 1; min-width: 0; }
-        .sidebar-user-name {
-            color: #fff; font-size: .8125rem; font-weight: 600;
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        }
-        .sidebar-user-role {
-            color: rgba(255,255,255,.45); font-size: .7rem; text-transform: capitalize;
-        }
-        .sidebar-logout {
-            color: rgba(255,255,255,.4); padding: .375rem;
-            border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition);
-            background: none; border: none; flex-shrink: 0;
-        }
-        .sidebar-logout:hover { color: #f87171; background: rgba(239,68,68,.1); }
-
-        /* ═══════════════════════════════════════════════════════════
-           MAIN WRAPPER + HEADER
-        ═══════════════════════════════════════════════════════════ */
-        .main-wrapper {
-            margin-left: var(--sidebar-w);
-            min-height: 100dvh;
-            display: flex;
-            flex-direction: column;
-            transition: margin-left .3s cubic-bezier(.4,0,.2,1);
-        }
-
-        .main-header {
-            height: var(--header-h);
-            background: var(--surface);
-            border-bottom: 1px solid var(--border);
-            padding: 0 1.25rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            position: sticky;
-            top: 0; z-index: 100;
-            gap: .75rem;
-            box-shadow: 0 1px 0 var(--border);
-        }
-        .main-header-left { display: flex; align-items: center; gap: .75rem; min-width: 0; }
-        .main-header-right { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
-
-        .sidebar-toggle {
-            display: flex;
-            width: 38px; height: 38px;
-            border-radius: var(--radius-sm);
-            border: none;
-            background: none;
-            color: var(--text-2);
-            cursor: pointer;
-            align-items: center; justify-content: center;
-            transition: var(--transition);
-            flex-shrink: 0;
-        }
-        .sidebar-toggle:hover { background: var(--bg); color: var(--text-1); }
-
-        .page-title {
-            font-size: 1rem; font-weight: 700;
-            color: var(--text-1);
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        }
-
-        /* Header icon buttons */
-        .header-icon-btn {
-            position: relative;
-            width: 38px; height: 38px;
-            border-radius: var(--radius-sm);
-            border: none; background: none;
-            color: var(--text-2); cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
-            transition: var(--transition); font-size: 1rem;
-        }
-        .header-icon-btn:hover { background: var(--bg); color: var(--text-1); }
-
-        /* Branch selector */
-        #branchSelector {
-            max-width: 160px;
-            font-size: .8125rem;
-            height: 36px;
-            padding: 0 .75rem;
-        }
-
-        .main-content {
-            flex: 1;
-            padding: 1.5rem;
-            overflow-x: hidden;
-        }
-
-        /* Mobile overlay */
-        #mobileOverlay {
-            display: none;
-            position: fixed; inset: 0;
-            background: rgba(0,0,0,.5);
-            backdrop-filter: blur(2px);
-            z-index: 999;
-        }
-        #mobileOverlay.visible { display: block; }
-
-        /* ═══════════════════════════════════════════════════════════
-           CARDS
-        ═══════════════════════════════════════════════════════════ */
-        .card {
-            background: var(--surface);
-            border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-sm);
-            border: 1px solid var(--border);
-            transition: var(--transition);
-        }
-        .card:hover { box-shadow: var(--shadow); }
-        .card-header {
-            padding: .875rem 1.125rem;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: .75rem;
-            flex-wrap: wrap;
-        }
-        .card-title { font-size: .9375rem; font-weight: 700; color: var(--text-1); }
-        .card-body { padding: 1.125rem; }
-
-        /* ═══════════════════════════════════════════════════════════
-           BUTTONS
-        ═══════════════════════════════════════════════════════════ */
-        .btn {
-            display: inline-flex; align-items: center; justify-content: center;
-            gap: .4rem;
-            padding: .5rem 1rem;
-            border-radius: var(--radius);
-            font-weight: 600; font-size: .8125rem;
-            transition: var(--transition);
-            cursor: pointer; border: none;
-            text-decoration: none;
-            min-height: 36px;
-            white-space: nowrap;
-            user-select: none;
-        }
-        .btn:active { transform: scale(.97); }
-
-        .btn-primary {
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-            color: var(--on-primary);
-            box-shadow: 0 2px 8px rgba(var(--primary-shadow),.25);
-        }
-        .btn-primary:hover {
-            background: linear-gradient(135deg, var(--primary-dark), var(--primary-darker));
-            box-shadow: 0 4px 16px rgba(var(--primary-shadow),.35);
-            transform: translateY(-1px);
-        }
-        .btn-secondary {
-            background: var(--bg);
-            color: var(--text-1);
-            border: 1px solid var(--border);
-        }
-        .btn-secondary:hover { background: var(--border); }
-        .btn-success { background: var(--success); color: #fff; }
-        .btn-success:hover { filter: brightness(.92); transform: translateY(-1px); }
-        .btn-danger { background: var(--danger); color: #fff; }
-        .btn-danger:hover { background: #DC2626; }
-        .btn-warning { background: var(--warning); color: #fff; }
-
-        .btn-sm { padding: .35rem .75rem; font-size: .75rem; min-height: 30px; }
-        .btn-lg { padding: .75rem 1.5rem; font-size: .9375rem; min-height: 44px; }
-        .btn-xl { padding: 1rem 2rem; font-size: 1rem; min-height: 52px; border-radius: var(--radius-lg); }
-
-        /* Dark mode button overrides */
-        .dark .btn-secondary { background: #334155; color: var(--text-1); border-color: var(--border); }
-        .dark .btn-secondary:hover { background: #3d5068; }
-
-        /* ═══════════════════════════════════════════════════════════
-           FORMS
-        ═══════════════════════════════════════════════════════════ */
-        .form-group { margin-bottom: 1rem; }
-        .form-label {
-            display: block; margin-bottom: .375rem;
-            font-weight: 600; font-size: .8125rem;
-            color: var(--text-1);
-        }
-        .form-input, .form-select {
-            width: 100%;
-            padding: .5625rem .875rem;
-            border: 1.5px solid var(--border);
-            border-radius: var(--radius);
-            font-size: .875rem;
-            font-family: inherit;
-            background: var(--surface);
-            color: var(--text-1);
-            transition: var(--transition);
-            appearance: none;
-            -webkit-appearance: none;
-            min-height: 40px;
-        }
-        /* Dropdown arrow for select elements */
-        .form-select {
-            padding-right: 2.2rem;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right .75rem center;
-            background-size: 12px;
-            cursor: pointer;
-        }
-        .form-input::placeholder { color: var(--text-3); }
-        .form-input:focus, .form-select:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(var(--primary-shadow),.15);
-        }
-        .dark .form-input, .dark .form-select {
-            background-color: #1e2d3d;
-            border-color: var(--border);
-            color: var(--text-1);
-        }
-        .dark .form-select {
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239ca3af' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right .75rem center;
-            background-size: 12px;
-        }
-
-        /* ── Branch guard: "All Branches" banner & POS overlay ─────────────── */
-        .all-branches-banner {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            background: #fffbeb;
-            border: 1.5px solid #f59e0b;
-            border-radius: var(--radius);
-            padding: 10px 16px;
-            margin-bottom: 14px;
-            font-size: .8125rem;
-            color: var(--text-1);
-            animation: fadeIn .2s ease;
-        }
-        .dark .all-branches-banner {
-            background: rgba(245,158,11,.1);
-            border-color: rgba(245,158,11,.4);
-        }
-        #posBranchOverlay {
-            animation: fadeIn .18s ease;
-        }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-
-        /* ── Bank / Mobile Money tab toolbar ───────────────────────────────── */
-        .bank-tab-btn { transition: color .18s, border-color .18s; }
-        .bank-tab-btn:hover { color: var(--primary) !important; }
-        #bankPage .card:has(+ .card) {
-            border-bottom-left-radius: 0;
-            border-bottom-right-radius: 0;
-        }
-
-
-        @keyframes skeleton-shimmer {
-            0%   { background-position: -400px 0; }
-            100% { background-position: 400px 0; }
-        }
-        .skeleton {
-            background: linear-gradient(90deg,
-                var(--border) 25%, var(--bg) 50%, var(--border) 75%);
-            background-size: 800px 100%;
-            animation: skeleton-shimmer 1.4s infinite linear;
-            border-radius: var(--radius-sm);
-        }
-        .skeleton-row td { padding: .75rem .875rem; }
-        .skeleton-cell {
-            height: 14px; border-radius: 4px; display: inline-block;
-        }
-
-        /* ── Toast bump animation ──────────────────────────────────────────── */
-        @keyframes toast-bump {
-            0%,100% { transform: translateX(0); }
-            25%      { transform: translateX(-4px); }
-            75%      { transform: translateX(4px); }
-        }
-        .toast-bump { animation: toast-bump .2s ease; }
-
-        /* ── Toast slide-in ────────────────────────────────────────────────── */
-        .toast { cursor: pointer; }
-
-        /* ═══════════════════════════════════════════════════════════
-           TABLES
-        ═══════════════════════════════════════════════════════════ */
-        .table-container { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
-        .data-table { width: 100%; border-collapse: collapse; min-width: 500px; }
-        .data-table th, .data-table td {
-            padding: .75rem 1rem;
-            text-align: left;
-            border-bottom: 1px solid var(--border);
-            white-space: nowrap;
-        }
-        .data-table th {
-            background: var(--bg);
-            font-weight: 700; font-size: .7rem;
-            text-transform: uppercase; letter-spacing: .05em;
-            color: var(--text-2);
-            position: sticky; top: 0;
-        }
-        .dark .data-table th { background: #1a2535; color: var(--text-2); }
-        .data-table td { font-size: .8125rem; color: var(--text-1); }
-        .data-table tbody tr { transition: background .15s; }
-        .data-table tbody tr:hover { background: var(--primary-ultra); }
-        .dark .data-table tbody tr:hover { background: rgba(var(--primary-shadow),.08); }
-        .data-table td:last-child { white-space: nowrap; }
-
-        /* ═══════════════════════════════════════════════════════════
-           BADGES
-        ═══════════════════════════════════════════════════════════ */
-        .badge {
-            display: inline-flex; align-items: center;
-            padding: .2rem .6rem;
-            border-radius: 9999px;
-            font-size: .6875rem; font-weight: 700;
-            letter-spacing: .02em;
-        }
-        .badge-success  { background: var(--success-light); color: #065F46; }
-        .badge-warning  { background: var(--warning-light); color: #92400E; }
-        .badge-danger   { background: var(--danger-light);  color: #991B1B; }
-        .badge-info     { background: var(--primary-ultra); color: var(--primary-dark); }
-        .badge-gray     { background: var(--bg); color: var(--text-2); }
-        .badge-primary  { background: var(--primary-ultra); color: var(--primary-dark); border: 1px solid var(--primary-light); }
-        .badge-secondary{ background: var(--secondary-light); color: #065F46; }
-        .badge-tertiary { background: var(--tertiary-light); color: #5B21B6; }
-
-        /* ═══════════════════════════════════════════════════════════
-           MODALS
-        ═══════════════════════════════════════════════════════════ */
-        .modal {
-            display: none; position: fixed; inset: 0;
-            background: rgba(0,0,0,.55);
-            backdrop-filter: blur(4px);
-            z-index: 2000;
-            align-items: center; justify-content: center;
-            padding: 1rem;
-            overflow-y: auto;
-        }
-        .modal.active { display: flex; align-items: flex-start; padding-top: max(1rem, 5vh); }
-        .modal-content {
-            background: var(--surface);
-            border-radius: var(--radius-xl);
-            width: 100%; max-width: 32rem;
-            max-height: 92vh;
-            overflow-y: auto;
-            animation: modalIn .22s cubic-bezier(.34,1.56,.64,1);
-            box-shadow: var(--shadow-lg);
-            border: 1px solid var(--border);
-            margin: auto;
-        }
-        .modal-content.modal-lg { max-width: 42rem; }
-        .modal-content.modal-xl { max-width: 56rem; }
-        @keyframes modalIn {
-            from { opacity: 0; transform: scale(.94) translateY(16px); }
-            to   { opacity: 1; transform: scale(1) translateY(0); }
-        }
-        .modal-header {
-            padding: 1.125rem 1.375rem;
-            border-bottom: 1px solid var(--border);
-            display: flex; align-items: center; justify-content: space-between;
-            gap: .75rem; position: sticky; top: 0;
-            background: var(--surface); z-index: 1; border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-        }
-        .modal-title { font-size: 1rem; font-weight: 700; color: var(--text-1); }
-        .modal-close {
-            width: 32px; height: 32px;
-            border-radius: var(--radius-sm);
-            display: flex; align-items: center; justify-content: center;
-            color: var(--text-2); cursor: pointer; border: none;
-            background: none; transition: var(--transition); font-size: 1.125rem;
-        }
-        .modal-close:hover { background: var(--bg); color: var(--text-1); }
-        .modal-body { padding: 1.375rem; }
-        .modal-footer {
-            padding: 1rem 1.375rem;
-            border-top: 1px solid var(--border);
-            display: flex; justify-content: flex-end; gap: .625rem;
-            flex-wrap: wrap;
-            background: var(--surface);
-            border-radius: 0 0 var(--radius-xl) var(--radius-xl);
-        }
-
-        /* ═══════════════════════════════════════════════════════════
-           STAT CARDS
-        ═══════════════════════════════════════════════════════════ */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-            gap: 1rem;
-            margin-bottom: 1.25rem;
-        }
-        .stat-card {
-            background: var(--surface);
-            border-radius: var(--radius-lg);
-            padding: 1.125rem;
-            box-shadow: var(--shadow-sm);
-            border: 1px solid var(--border);
-            display: flex; align-items: flex-start; gap: .875rem;
-            transition: var(--transition);
-        }
-        .stat-card:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
-        .dark .stat-card { background: var(--surface); }
-        .stat-icon {
-            width: 46px; height: 46px;
-            border-radius: var(--radius);
-            display: flex; align-items: center; justify-content: center;
-            flex-shrink: 0; font-size: 1.125rem;
-        }
-        .stat-icon.blue   { background: var(--primary-ultra); color: var(--primary); }
-        .stat-icon.primary{ background: var(--primary-ultra); color: var(--primary); }
-        .stat-icon.green  { background: var(--success-light); color: #059669; }
-        .stat-icon.yellow { background: var(--warning-light); color: #D97706; }
-        .stat-icon.red    { background: var(--danger-light);  color: #DC2626; }
-        .stat-icon.purple { background: var(--tertiary-light);color: var(--tertiary); }
-        .stat-icon.secondary { background: var(--secondary-light); color: var(--secondary); }
-        .stat-content { flex: 1; min-width: 0; }
-        .stat-label { font-size: .75rem; color: var(--text-2); margin-bottom: .2rem; font-weight: 500; }
-        .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--text-1); line-height: 1.2; }
-        .stat-change { font-size: .7rem; color: var(--text-3); margin-top: .2rem; }
-
-        /* ═══════════════════════════════════════════════════════════
-           TOAST NOTIFICATIONS
-        ═══════════════════════════════════════════════════════════ */
-        .toast-container {
-            position: fixed; bottom: 1.25rem; right: 1.25rem;
-            z-index: 3000;
-            display: flex; flex-direction: column; gap: .625rem;
-            pointer-events: none; max-width: calc(100vw - 2.5rem);
-        }
-        .toast {
-            padding: .75rem 1.125rem;
-            border-radius: var(--radius-lg);
-            color: #fff; font-size: .8125rem; font-weight: 600;
-            box-shadow: var(--shadow-lg);
-            animation: toastIn .3s cubic-bezier(.34,1.56,.64,1);
-            display: flex; align-items: center; gap: .625rem;
-            pointer-events: all; max-width: 360px;
-            border-left: 4px solid rgba(255,255,255,.3);
-        }
-        @keyframes toastIn {
-            from { opacity: 0; transform: translateX(100%) scale(.9); }
-            to   { opacity: 1; transform: translateX(0) scale(1); }
-        }
-        .toast-success { background: #059669; }
-        .toast-error   { background: #DC2626; }
-        .toast-warning { background: #D97706; }
-        .toast-info    { background: var(--primary-dark); }
-
-        /* ═══════════════════════════════════════════════════════════
-           EMPTY STATE + SPINNER
-        ═══════════════════════════════════════════════════════════ */
-        .empty-state {
-            text-align: center; padding: 3rem 1.5rem; color: var(--text-2);
-        }
-        .empty-state i { font-size: 2.5rem; margin-bottom: .875rem; opacity: .4; display: block; }
-        .empty-state h3 { font-size: .9375rem; font-weight: 600; margin-bottom: .375rem; }
-        .empty-state p  { font-size: .8125rem; color: var(--text-3); }
-
-        .spinner {
-            width: 18px; height: 18px;
-            border: 2px solid rgba(255,255,255,.3);
-            border-radius: 50%; border-top-color: #fff;
-            animation: spin .75s linear infinite; display: inline-block;
-        }
-        .spinner-dark {
-            border-color: rgba(0,0,0,.1); border-top-color: var(--primary);
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        @keyframes xpos-tap-ring {
-            0%   { transform: scale(1);   opacity: 1; }
-            100% { transform: scale(1.8); opacity: 0; }
-        }
-
-        /* ═══════════════════════════════════════════════════════════
-           PAGE CONTENT
-        ═══════════════════════════════════════════════════════════ */
-        .page-content { display: none; }
-        .page-content.active { display: block; }
-
-        /* ═══════════════════════════════════════════════════════════
-           GRID UTILITIES
-        ═══════════════════════════════════════════════════════════ */
-        .grid { display: grid; }
-        .gap-2 { gap: .5rem; }  .gap-3 { gap: .75rem; }
-        .gap-4 { gap: 1rem; }   .gap-5 { gap: 1.25rem; }
-        .gap-6 { gap: 1.5rem; }
-        .grid-cols-1 { grid-template-columns: repeat(1, 1fr); }
-        .grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
-        .grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
-        .grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
-        @media (min-width: 640px) {
-            .sm\:grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
-            .sm\:grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
-        }
-        @media (min-width: 768px) {
-            .md\:grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
-            .md\:grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
-            .md\:grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
-            .md\:col-span-2  { grid-column: span 2; }
-        }
-        @media (min-width: 1024px) {
-            .lg\:grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
-            .lg\:grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
-            .lg\:grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
-            .lg\:col-span-1  { grid-column: span 1; }
-            .lg\:col-span-2  { grid-column: span 2; }
-        }
-
-        /* ═══════════════════════════════════════════════════════════
-           UTILITY
-        ═══════════════════════════════════════════════════════════ */
-        .hidden           { display: none !important; }
-        .flex             { display: flex; }
-        .flex-col         { flex-direction: column; }
-        .items-center     { align-items: center; }
-        .items-start      { align-items: flex-start; }
-        .justify-between  { justify-content: space-between; }
-        .justify-end      { justify-content: flex-end; }
-        .justify-center   { justify-content: center; }
-        .flex-wrap        { flex-wrap: wrap; }
-        .flex-1           { flex: 1; }
-        .min-w-0          { min-width: 0; }
-        .w-full           { width: 100%; }
-        .w-48             { width: 12rem; }
-        .w-40             { width: 10rem; }
-        .w-64             { width: 16rem; }
-        .sticky           { position: sticky; }
-        .relative         { position: relative; }
-        .overflow-hidden  { overflow: hidden; }
-        .text-center      { text-align: center; }
-        .text-right       { text-align: right; }
-        .font-bold        { font-weight: 700; }
-        .font-semibold    { font-weight: 600; }
-        .text-xs          { font-size: .75rem; }
-        .text-sm          { font-size: .8125rem; }
-        .text-lg          { font-size: 1.125rem; }
-        .text-xl          { font-size: 1.25rem; }
-        .text-2xl         { font-size: 1.5rem; }
-        .text-3xl         { font-size: 1.875rem; }
-        .text-gray-500    { color: var(--text-2); }
-        .text-gray-600    { color: var(--text-2); }
-        .text-green-600   { color: #16A34A; }
-        .text-red-600     { color: #DC2626; }
-        .text-blue-600    { color: var(--primary); }
-        .text-purple-600  { color: var(--tertiary); }
-        .mb-1  { margin-bottom: .25rem; }  .mb-2  { margin-bottom: .5rem; }
-        .mb-3  { margin-bottom: .75rem; }  .mb-4  { margin-bottom: 1rem; }
-        .mb-6  { margin-bottom: 1.5rem; }
-        .mt-1  { margin-top: .25rem; }     .mt-2  { margin-top: .5rem; }
-        .mt-4  { margin-top: 1rem; }
-        .ml-2  { margin-left: .5rem; }
-        .p-2   { padding: .5rem; }         .p-4   { padding: 1rem; }
-        .px-4  { padding-left: 1rem; padding-right: 1rem; }
-        .py-2  { padding-top: .5rem; padding-bottom: .5rem; }
-        .rounded-full { border-radius: 9999px; }
-        .rounded-lg   { border-radius: var(--radius-lg); }
-        .border       { border: 1px solid var(--border); }
-        .border-2     { border: 2px solid var(--border); }
-        .border-transparent { border-color: transparent !important; }
-        .hover\:border-blue-500:hover { border-color: var(--primary) !important; }
-        .bg-white     { background: var(--surface); }
-        .bg-gray-50   { background: var(--bg); }
-        .shadow       { box-shadow: var(--shadow); }
-        .truncate     { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-        /* ═══════════════════════════════════════════════════════════
-           HW METHOD BUTTONS (settings page)
-        ═══════════════════════════════════════════════════════════ */
-        .hw-method-btn {
-            padding: 10px 8px; border: 1.5px solid var(--border);
-            background: var(--surface); color: var(--text-1);
-            border-radius: var(--radius); cursor: pointer;
-            font-size: 12px; font-weight: 600;
-            display: flex; flex-direction: column; align-items: center; gap: 5px;
-            transition: var(--transition);
-        }
-        .hw-method-btn i { font-size: 18px; }
-        .hw-method-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-ultra); }
-        .hw-method-btn.active { border-color: var(--primary); background: var(--primary-ultra); color: var(--primary); box-shadow: 0 0 0 3px rgba(var(--primary-shadow),.15); }
-        .toggle-on .autoPrintSlider { background: var(--primary) !important; }
-
-        /* ═══════════════════════════════════════════════════════════
-           POS PAGE — SPECIFIC
-        ═══════════════════════════════════════════════════════════ */
-        #productsGrid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: .4rem;
-        }
-        @media (min-width: 1024px) {
-            #productsGrid { grid-template-columns: repeat(4, 1fr); gap: .75rem; }
-        }
-        .product-card {
-            background: var(--surface);
-            border: 1.5px solid var(--border);
-            border-radius: var(--radius-lg);
-            padding: .75rem .625rem;
-            cursor: pointer; text-align: center;
-            transition: var(--transition);
-            display: flex; flex-direction: column; gap: .25rem;
-        }
-        .product-card:hover {
-            border-color: var(--primary);
-            background: var(--primary-ultra);
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(var(--primary-shadow),.15);
-        }
-        .product-card:active { transform: scale(.97); }
-        .product-card.out-of-stock { opacity: .5; cursor: not-allowed; filter: grayscale(.5); }
-
-        #cartItems { max-height: 45vh; overflow-y: auto; padding-right: 2px; }
-        .cart-item {
-            display: flex; align-items: center; gap: .625rem;
-            padding: .625rem 0; border-bottom: 1px solid var(--border);
-        }
-        .cart-item:last-child { border-bottom: none; }
-
-        /* ─── RESPONSIVE ──────────────────────────────────────────── */
-
-        /* Desktop ≥1025px: sidebar push content when open */
-        @media (min-width: 1025px) {
-            .sidebar.active ~ .main-wrapper {
-                margin-left: var(--sidebar-w);
-            }
-            .sidebar:not(.active) ~ .main-wrapper {
-                margin-left: 0;
-            }
-            .sidebar.active {
-                box-shadow: 0 0 40px rgba(0,0,0,.35);
-            }
-        }
-
-        /* Tablet + Mobile ≤1024px: sidebar slides over content */
-        @media (max-width: 1024px) {
-            .main-wrapper {
-                margin-left: 0 !important;
-            }
-            .sidebar.active {
-                box-shadow: 0 0 40px rgba(0,0,0,.35);
-            }
-            #branchSelector {
-                max-width: 130px;
-                font-size: .8125rem;
-            }
-            .stats-grid {
-                grid-template-columns: repeat(2, 1fr);
-                gap: .75rem;
-            }
-        }
-
-        /* Mobile ≤768px */
-        @media (max-width: 768px) {
-            :root { --header-h: 54px; }
-
-            .main-content { padding: .75rem; }
-            .main-header  { padding: 0 .875rem; gap: .5rem; }
-
-            /* Hide branch selector — no room */
-            /* Branch selector stays visible on mobile for admin navigation */
-            #branchSelector { display: flex !important; max-width: 110px !important; font-size: .72rem !important; padding: 0 6px !important; height: 32px !important; }
-            .page-title { font-size: .9375rem; }
-
-            /* Stats: 2-col grid */
-            .stats-grid {
-                grid-template-columns: repeat(2, 1fr);
-                gap: .625rem;
-                margin-bottom: .875rem;
-            }
-            .stat-card  { padding: .75rem; gap: .5rem; }
-            .stat-icon  { width: 36px; height: 36px; font-size: .875rem; }
-            .stat-value { font-size: 1.125rem; }
-            .stat-label { font-size: .6875rem; }
-
-            /* Cards */
-            .card-header { padding: .75rem .875rem; gap: .5rem; }
-            .card-body   { padding: .875rem; }
-            .card-title  { font-size: .875rem; }
-
-            /* iOS: prevent zoom on input focus */
-            .form-input, .form-select, textarea { font-size: 16px !important; }
-            .form-input, .form-select { min-height: 44px; }
-
-            /* Modals: slide up from bottom */
-            .modal.active {
-                align-items: flex-end !important;
-                padding: 0 !important;
-            }
-            .modal-content {
-                max-width: 100% !important;
-                width: 100% !important;
-                margin: 0 !important;
-                border-radius: var(--radius-xl) var(--radius-xl) 0 0 !important;
-                max-height: 92dvh !important;
-            }
-            .modal-footer {
-                flex-direction: column-reverse;
-                padding: .875rem;
-            }
-            .modal-footer .btn {
-                width: 100%;
-                justify-content: center;
-                min-height: 46px;
-            }
-            .modal-header { padding: 1rem; }
-            .modal-body   { padding: 1rem; }
-
-            /* Tables: scroll horizontally */
-            .data-table th,
-            .data-table td { padding: .5rem .625rem; font-size: .75rem; }
-            .hide-mobile   { display: none !important; }
-
-            /* POS: stack products above cart */
-            #posPage .grid  { grid-template-columns: 1fr !important; }
-            #posPage .sticky { position: static !important; }
-            #productsGrid   { grid-template-columns: repeat(3, 1fr) !important; gap: .3rem !important; }
-            .product-card   { padding: .45rem .3rem !important; font-size: .65rem; }
-            #posPage .card-body { padding: .5rem !important; }
-            #cartItems      { max-height: 32dvh; }
-            #posPage .lg\:col-span-1 .card { max-height: 45dvh; overflow:auto; }
-            #posPage .cart-item { align-items:flex-start !important; gap:6px !important; }
-            #posPage .cart-item input[type="number"] { width:48px !important; min-height:32px; }
-
-            /* POS header controls: stack vertically */
-            #posPage .card-header              { flex-direction: column; align-items: stretch; }
-            #posPage .card-header .flex        { flex-direction: column; gap: .5rem; }
-            #posPage #posSearch                { width: 100% !important; }
-            #posPage #posCategoryFilter        { width: 100% !important; }
-            #posPage #scanBtn                  { width: 100%; justify-content: center; }
-            #posPage #aiScanBtn                { width: 100%; justify-content: center; }
-            #posPage #posPendingSync           { width: 100%; justify-content: center; }
-            #posPage #hidStatusBar             { max-width: 100%; }
-            #scanBtn .btn-label,
-            #aiScanBtn .btn-label              { display: none; }
-
-            /* Items page */
-            #itemsPage .card-header            { flex-direction: column; align-items: stretch; gap: .5rem; }
-            #itemsPage .card-header > div:first-child { flex-direction: column; gap: .5rem; width: 100%; }
-            #itemsPage #itemsSearch,
-            #itemsPage #itemsCategoryFilter    { width: 100% !important; }
-            #itemsPage #addItemBtn             { width: 100%; justify-content: center; }
-
-            /* Sales page */
-            #salesPage .card-header            { flex-direction: column; align-items: stretch; gap: .5rem; }
-            #salesPage .card-header > div:first-child { flex-direction: column; gap: .5rem; width: 100%; align-items: stretch; }
-            #salesPage input[type="date"]      { width: 100%; }
-            #salesPage .card-header button     { width: 100%; justify-content: center; }
-
-            /* Reports page */
-            #reportsPage .grid                 { grid-template-columns: repeat(2, 1fr) !important; }
-            #reportsPage .card-header          { flex-direction: column; align-items: stretch; }
-            #reportsPage .card-header > div:last-child { flex-direction: column; gap: .5rem; }
-            #reportStartDate, #reportEndDate   { width: 100%; }
-
-            /* Settings page */
-            #settingsPage .grid                { grid-template-columns: 1fr !important; }
-
-            /* Notifications page */
-            #notificationsPage .notif-header { flex-direction: column; gap: .75rem; align-items: stretch; }
-            .notif-header #markAllReadBtn { width: 100%; justify-content: center; }
-
-            /* Toast: full width */
-            .toast-container { bottom: .75rem; right: .75rem; left: .75rem; align-items: stretch; }
-            .toast           { max-width: 100%; }
-        }
-
-        /* Small phones ≤480px */
-        @media (max-width: 480px) {
-            .main-content  { padding: .5rem; }
-            .stats-grid    { gap: .5rem; }
-            .stat-card     { padding: .625rem; }
-            .stat-value    { font-size: 1rem; }
-            #productsGrid  { grid-template-columns: repeat(3, 1fr) !important; gap: .25rem !important; }
-            .product-card  { padding: .4rem .25rem !important; font-size: .62rem; }
-            #posPage .card-body { padding: .375rem !important; }
-            #reportsPage .grid { grid-template-columns: 1fr !important; }
-            .modal-content { max-height: 95dvh !important; }
-            .hide-xs       { display: none !important; }
-        }
-
-        /* Print */
-        @media print {
-            .sidebar, .main-header, .toast-container,
-            #scannerOverlay, .modal, #mobileOverlay { display: none !important; }
-            .main-wrapper  { margin-left: 0 !important; }
-            .main-content  { padding: 0 !important; }
-            .card          { box-shadow: none !important; border: 1px solid #ddd !important; }
-        }
-
-        /* Animations */
-        @keyframes slide-in {
-            from { transform: translateX(100%); opacity: 0; }
-            to   { transform: translateX(0);    opacity: 1; }
-        }
-        .animate-slide-in { animation: slide-in .3s ease-out; }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(8px); }
-            to   { opacity: 1; transform: translateY(0);   }
-        }
-        .animate-fade-in { animation: fadeIn .25s ease-out; }
-
-        /* Remove number input spinners */
-        input[type=number]::-webkit-inner-spin-button,
-        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-        input[type=number] { -moz-appearance: textfield; appearance: textfield; }
-
-      /* Add with AI — fullscreen camera on mobile */
-  @media (max-width: 600px) {
-    #cameraOCRModal .modal-content {
-      max-width: 100% !important;
-      width: 100% !important;
-      height: 100dvh !important;
-      height: 100vh !important;
-      border-radius: 0 !important;
-      margin: 0 !important;
-    }
-    #cameraOCRModal {
-      padding: 0 !important;
-      align-items: stretch !important;
-    }
-  }
-</style>
+    <link rel="stylesheet" href="assets/css/design-system.css">
 </head>
 <body class="min-h-screen">
     <!-- Mobile Overlay -->
@@ -1095,7 +70,7 @@
         <!-- Navigation -->
         <nav class="sidebar-nav">
             <!-- Main Menu -->
-            <div class="sidebar-section-title">Main Menu</div>
+            <div class="sidebar-section-title">Workspace</div>
             
             <a href="#" class="nav-item active" data-page="dashboard">
                 <i class="fas fa-th-large"></i>
@@ -1272,22 +247,10 @@
                     <div class="card">
                         <div class="card-header" style="flex-wrap:wrap;gap:8px;">
                             <h3 class="card-title">Sales Trend</h3>
-                            <div style="display:flex;gap:4px;margin-left:auto;">
-                                <button onclick="changeSalesChartPeriod(7,this)"
-                                    class="chart-period-btn"
-                                    style="padding:4px 10px;border-radius:6px;border:1px solid var(--border);
-                                           background:var(--bg);color:var(--text-2);font-size:11px;font-weight:600;
-                                           cursor:pointer;transition:var(--transition);">7D</button>
-                                <button onclick="changeSalesChartPeriod(30,this)"
-                                    class="chart-period-btn active-period"
-                                    style="padding:4px 10px;border-radius:6px;border:1px solid var(--primary);
-                                           background:var(--primary);color:#fff;font-size:11px;font-weight:600;
-                                           cursor:pointer;transition:var(--transition);">30D</button>
-                                <button onclick="changeSalesChartPeriod(90,this)"
-                                    class="chart-period-btn"
-                                    style="padding:4px 10px;border-radius:6px;border:1px solid var(--border);
-                                           background:var(--bg);color:var(--text-2);font-size:11px;font-weight:600;
-                                           cursor:pointer;transition:var(--transition);">90D</button>
+                            <div class="segmented" style="margin-left:auto;">
+                                <button onclick="changeSalesChartPeriod(7,this)" class="chart-period-btn">7D</button>
+                                <button onclick="changeSalesChartPeriod(30,this)" class="chart-period-btn active-period">30D</button>
+                                <button onclick="changeSalesChartPeriod(90,this)" class="chart-period-btn">90D</button>
                             </div>
                         </div>
                         <div class="card-body" style="padding-top:.5rem;">
@@ -1366,25 +329,24 @@
                                     </div>
                                     <!-- Scan button -->
                                     <button id="scanBtn" onclick="openScanner()"
-                                            class="btn btn-primary btn-sm"
+                                            class="btn btn-primary"
                                             title="Scan barcode / QR code">
                                         <i class="fas fa-barcode"></i>
                                         <span class="btn-label">Scan</span>
                                     </button>
                                     <!-- OCR-first AI scan (text-only Gemini identification) -->
                                     <button id="aiScanBtn" onclick="openAIScan('pos')"
-                                            class="btn btn-sm"
-                                            title="AI scan — read product label text and identify the product"
-                                            style="background:linear-gradient(135deg,#8b5cf6,#6366f1);color:#fff;border:none;">
-                                        <i class="fas fa-magic"></i>
+                                            class="btn btn-secondary"
+                                            title="AI scan — read product label text and identify the product">
+                                        <i class="fas fa-camera"></i>
                                         <span class="btn-label">AI Scan</span>
                                     </button>
                                     <!-- Pending offline sales -->
                                     <button id="posPendingSync" onclick="syncOfflineSales()"
                                             title="Pending offline sales — click to sync now"
                                             style="display:none;align-items:center;gap:6px;font-size:11px;font-weight:700;
-                                                   color:#92400e;background:#fef3c7;border:1px solid #fcd34d;
-                                                   padding:5px 10px;border-radius:7px;cursor:pointer;white-space:nowrap;">
+                                                   color:var(--warning);background:var(--warning-light);border:none;
+                                                   height:28px;padding:0 10px;border-radius:6px;cursor:pointer;white-space:nowrap;">
                                         <i class="fas fa-cloud-upload-alt"></i>
                                         <span><span id="posPendingSyncCount">0</span> pending</span>
                                     </button>
@@ -1392,7 +354,7 @@
                                     <div id="hidStatusBar" style="font-size:11px;font-weight:600;
                                          color:var(--primary);opacity:0;transition:opacity .3s;
                                          background:var(--primary-ultra);padding:4px 10px;border-radius:6px;
-                                         border:1px solid var(--primary-light);max-width:160px;
+                                         border:none;max-width:160px;
                                          overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
                                     <select id="posCategoryFilter" class="form-select w-40">
                                         <option value="">All Categories</option>
@@ -1409,7 +371,7 @@
 
                     <!-- Cart -->
                     <div class="lg:col-span-1">
-                        <div class="card sticky" style="top: 80px;">
+                        <div class="card sticky cart-panel">
                             <div class="card-header">
                                 <h3 class="card-title">Cart</h3>
                                 <button id="clearCart" class="btn btn-sm btn-danger">Clear</button>
@@ -1434,23 +396,31 @@
                                         <span class="text-gray-600">Discount</span>
                                         <span id="cartDiscount">$0.00</span>
                                     </div>
-                                    <div class="flex justify-between text-lg font-bold pt-2 border-t">
+                                    <div class="flex justify-between font-bold pt-2 border-t" style="font-size:1.0625rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums;">
                                         <span>Total</span>
                                         <span id="cartTotal">$0.00</span>
                                     </div>
                                 </div>
 
                                 <!-- Payment Button -->
-                                <button id="checkoutBtn" class="btn btn-success w-full btn-lg mt-4" disabled>
-                                    <i class="fas fa-credit-card"></i> Pay Now
+                                <button id="checkoutBtn" class="btn btn-primary w-full btn-lg mt-4" disabled>
+                                    Charge
                                 </button>
                             </div>
                         </div>
                     </div>
                 </div>
+
+            <div id="mobileCartBar" class="mobile-cart-bar" role="region" aria-label="Cart summary">
+                <button type="button" class="mcb-summary" onclick="document.querySelector('#posPage .cart-panel')?.scrollIntoView({behavior:'smooth',block:'start'})">
+                    <span id="mcbCount">0 items</span>
+                    <strong id="mcbTotal">$0.00</strong>
+                </button>
+                <button type="button" class="btn btn-primary btn-lg" onclick="openPaymentModal()">Charge</button>
+            </div>
             </div>
 
-            <!-- ==================== ITEMS PAGE ==================== -->
+                        <!-- ==================== ITEMS PAGE ==================== -->
             <div id="itemsPage" class="page-content">
                 <div class="card">
                     <div class="card-header">
@@ -1479,15 +449,13 @@
                         </button>
                     </div>
                     <!-- Smart Add buttons row -->
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                    <div class="tool-row">
                         <button onclick="FastScan.open()"
                             style="display:inline-flex;align-items:center;gap:7px;
                                    padding:8px 14px;border-radius:var(--radius);
                                    border:1.5px solid var(--border);background:var(--surface);
                                    color:var(--text-2);font-size:12px;font-weight:600;cursor:pointer;
-                                   transition:var(--transition);"
-                            onmouseover="this.style.borderColor='#f59e0b';this.style.color='#f59e0b'"
-                            onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-2)'">
+                                   transition:var(--transition);">
                             <i class="fas fa-bolt"></i> Fast Scan
                         </button>
 
@@ -1496,9 +464,7 @@
                                    padding:8px 14px;border-radius:var(--radius);
                                    border:1.5px solid var(--border);background:var(--surface);
                                    color:var(--text-2);font-size:12px;font-weight:600;cursor:pointer;
-                                   transition:var(--transition);"
-                            onmouseover="this.style.borderColor='#f59e0b';this.style.color='#f59e0b'"
-                            onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-2)'">
+                                   transition:var(--transition);">
                             <i class="fas fa-edit"></i> Quick Update
                         </button>
                         
@@ -1507,9 +473,7 @@
                                    padding:8px 14px;border-radius:var(--radius);
                                    border:1.5px solid var(--border);background:var(--surface);
                                    color:var(--text-2);font-size:12px;font-weight:600;cursor:pointer;
-                                   transition:var(--transition);"
-                            onmouseover="this.style.borderColor='#10b981';this.style.color='#10b981'"
-                            onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-2)'">
+                                   transition:var(--transition);">
                             <i class="fas fa-barcode"></i> Bulk Receive Stock
                         </button>
 
@@ -1518,9 +482,7 @@
                                    padding:8px 14px;border-radius:var(--radius);
                                    border:1.5px solid var(--border);background:var(--surface);
                                    color:var(--text-2);font-size:12px;font-weight:600;cursor:pointer;
-                                   transition:var(--transition);"
-                            onmouseover="this.style.borderColor='#6366f1';this.style.color='#6366f1'"
-                            onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-2)'">
+                                   transition:var(--transition);">
                             <i class="fas fa-file-csv"></i> Export CSV
                         </button>
 
@@ -1529,9 +491,7 @@
                                    padding:8px 14px;border-radius:var(--radius);
                                    border:1.5px solid var(--border);background:var(--surface);
                                    color:var(--text-2);font-size:12px;font-weight:600;cursor:pointer;
-                                   transition:var(--transition);"
-                            onmouseover="this.style.borderColor='#f59e0b';this.style.color='#f59e0b'"
-                            onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-2)'">
+                                   transition:var(--transition);">
                             <i class="fas fa-layer-group"></i> Bulk Adjust Stock
                         </button>
                     </div>
@@ -1573,7 +533,7 @@
                                        transition:var(--transition);"
                                 onmouseover="this.style.background='#8b5cf620'"
                                 onmouseout="this.style.background='transparent'">
-                                <i class="fas fa-magic"></i> Templates
+                                <i class="fas fa-layer-group"></i> Templates
                             </button>
                             <button id="addCategoryBtn" class="btn btn-primary">
                                 <i class="fas fa-plus"></i> Add Category
@@ -1687,9 +647,9 @@
                             </select>
                             <select id="salesPaymentFilter" class="form-select" style="width:170px;" onchange="onSalesPaymentFilterChange()">
                                 <option value="">All Payment Methods</option>
-                                <option value="cash">💵 Cash</option>
-                                <option value="bank">🏦 Bank (any)</option>
-                                <option value="mobile_money">📱 Mobile Money (any)</option>
+                                <option value="cash">Cash</option>
+                                <option value="bank">Bank (any)</option>
+                                <option value="mobile_money">Mobile money (any)</option>
                                 <optgroup id="bankAccountOptions" label="── Specific Bank ──"></optgroup>
                                 <optgroup id="mobileAccountOptions" label="── Specific Mobile ──"></optgroup>
                             </select>
@@ -2516,17 +1476,17 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
                             style="flex-shrink:0;padding:5px 15px;border-radius:99px;cursor:pointer;
                                    border:1.5px solid var(--border);background:var(--surface);
                                    color:var(--text-2);font-size:11px;font-weight:600;white-space:nowrap;
-                                   transition:all .15s;">🔴 Unread</button>
+                                   transition:all .15s;">Unread</button>
                         <button id="notifFilterSale" onclick="filterNotifications('sale',this)"
                             style="flex-shrink:0;padding:5px 15px;border-radius:99px;cursor:pointer;
                                    border:1.5px solid var(--border);background:var(--surface);
                                    color:var(--text-2);font-size:11px;font-weight:600;white-space:nowrap;
-                                   transition:all .15s;">💰 Sales</button>
+                                   transition:all .15s;">Sales</button>
                         <button id="notifFilterStock" onclick="filterNotifications('stock',this)"
                             style="flex-shrink:0;padding:5px 15px;border-radius:99px;cursor:pointer;
                                    border:1.5px solid var(--border);background:var(--surface);
                                    color:var(--text-2);font-size:11px;font-weight:600;white-space:nowrap;
-                                   transition:all .15s;">📦 Stock</button>
+                                   transition:all .15s;">Stock</button>
                     </div>
 
                     <!-- Notification list (inside a card) -->
@@ -2558,13 +1518,13 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
                 .item-modal { max-width: 960px; }
                 .item-modal-header { align-items: flex-start; }
                 .item-modal-heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
-                .item-modal-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); box-shadow: 0 8px 20px rgba(var(--primary-shadow), .28); flex: 0 0 auto; }
+                .item-modal-icon { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; color: var(--on-primary); background: var(--primary); flex: 0 0 auto; }
                 .item-modal-subtitle { margin: 2px 0 0; font-size: 12px; color: var(--text-2); }
                 .item-modal-body { display: flex; flex-direction: column; gap: 14px; background: var(--bg); }
-                .item-section { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: var(--shadow-sm); }
+                .item-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
                 .item-section-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
-                .item-section-icon { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--primary-ultra); color: var(--primary-dark); flex: 0 0 auto; font-size: 13px; }
-                .item-section-head h4 { margin: 0; font-size: 14px; font-weight: 800; color: var(--text-1); }
+                .item-section-icon { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--surface-2); color: var(--text-2); flex: 0 0 auto; font-size: 13px; }
+                .item-section-head h4 { margin: 0; font-size: 14px; font-weight: 650; color: var(--text-1); }
                 .item-section-head p { margin: 2px 0 0; font-size: 12px; color: var(--text-2); }
                 .item-media-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 18px; align-items: start; }
                 .item-image-col { display: flex; flex-direction: column; gap: 8px; }
@@ -2576,7 +1536,7 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
                 .item-input-with-actions { display: flex; gap: 6px; align-items: stretch; }
                 .item-input-with-actions .form-input { flex: 1; min-width: 0; }
                 .item-scan-btn, .item-ai-btn { border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; min-height: 40px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; background: var(--surface); color: var(--text-1); }
-                .item-ai-btn { border-color: transparent; color: #fff; background: linear-gradient(135deg, #8b5cf6, #6366f1); }
+                .item-ai-btn { border: 1px solid var(--border-strong); color: var(--text-1); background: var(--surface); }
                 .item-scan-btn:hover { border-color: var(--primary); color: var(--primary-dark); }
                 .item-price-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
                 .item-money { position: relative; }
@@ -2598,19 +1558,19 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
                 }
 
                 /* Pharmacy workspace */
-                .pharma-panel { overflow: hidden; max-height: 0; opacity: 0; transform: translateY(-6px); transition: max-height .35s ease, opacity .22s ease, transform .22s ease; border: 1px solid var(--primary-light); border-radius: 18px; background: linear-gradient(180deg, var(--primary-ultra) 0%, var(--surface) 46%); box-shadow: var(--shadow); padding: 0 18px; }
+                .pharma-panel { overflow: hidden; max-height: 0; opacity: 0; transform: translateY(-6px); transition: max-height .35s ease, opacity .22s ease, transform .22s ease; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 0 18px; }
                 .pharma-panel.is-open { max-height: 12000px; opacity: 1; transform: translateY(0); padding: 18px; }
                 .pharma-switch { display: inline-flex; align-items: center; cursor: pointer; user-select: none; }
                 .pharma-switch input { display: none; }
                 .pharma-switch-track { width: 54px; height: 30px; border-radius: 999px; background: var(--border); display: inline-flex; align-items: center; padding: 3px; transition: background .2s ease, box-shadow .2s ease; }
-                .pharma-switch-thumb { width: 24px; height: 24px; border-radius: 999px; background: #fff; box-shadow: 0 2px 8px rgba(15,23,42,.25); transition: transform .2s ease; }
-                .pharma-switch input:checked + .pharma-switch-track { background: var(--primary); box-shadow: 0 0 0 4px rgba(37,99,235,.12); }
+                .pharma-switch-thumb { width: 24px; height: 24px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .2s ease; }
+                .pharma-switch input:checked + .pharma-switch-track { background: var(--primary); }
                 .pharma-switch input:checked + .pharma-switch-track .pharma-switch-thumb { transform: translateX(24px); }
-                .pharma-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid var(--primary-light); border-radius: 16px; background: linear-gradient(135deg, var(--primary-ultra), var(--surface)); }
-                .pharma-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--primary-dark); }
-                .pharma-hero h4 { margin: 6px 0 0; font-size: 18px; font-weight: 800; color: var(--text-1); }
+                .pharma-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+                .pharma-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--text-2); }
+                .pharma-hero h4 { margin: 6px 0 0; font-size: 16px; font-weight: 650; color: var(--text-1); }
                 .pharma-hero p { margin: 5px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-2); }
-                .pharma-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; color: var(--primary-dark); background: var(--primary-ultra); border: 1px solid var(--primary-light); padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+                .pharma-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; color: var(--text-2); background: var(--surface); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
                 .pharma-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-top: 14px; box-shadow: var(--shadow-sm); }
                 .pharma-card-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
                 .pharma-card-title strong { display: block; font-size: 14px; font-weight: 800; color: var(--text-1); }
@@ -2647,8 +1607,8 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
                     .pharma-grid-2, .pharma-grid-3, .pharma-grid-4, .pharma-summary { grid-template-columns: 1fr; }
                     .pharma-hero { flex-direction: column; }
                 }
-                .dark .pharma-panel { background: linear-gradient(180deg, rgba(37,99,235,.12) 0%, var(--surface) 46%); }
-                .dark .pharma-hero { background: linear-gradient(135deg, rgba(37,99,235,.16), var(--surface)); }
+                .dark .pharma-panel { background: var(--surface); }
+                .dark .pharma-hero { background: var(--surface-2); }
                 .dark .pharma-summary-tile.accent, .dark .margin-badge, .dark .pharma-pill, .dark .item-section-icon { background: rgba(37,99,235,.18); }
                 .dark .item-section-icon { color: #bfdbfe; }
                 .dark .pharma-summary-tile.accent { border-color: rgba(96,165,250,.35); }
@@ -2717,7 +1677,7 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
                                             <i class="fas fa-barcode"></i> Scan
                                         </button>
                                         <button type="button" class="item-ai-btn" onclick="openAIScan('item')" title="AI scan - read the product label and fill this form">
-                                            <i class="fas fa-magic"></i> AI
+                                            <i class="fas fa-camera"></i> Scan label
                                         </button>
                                     </div>
                                 </div>
@@ -3425,22 +2385,22 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
     <div id="saleSuccessModal" style="display:none;position:fixed;inset:0;z-index:8000;
          background:rgba(0,0,0,.6);backdrop-filter:blur(4px);
          align-items:center;justify-content:center;">
-        <div style="background:var(--card-bg);border-radius:20px;width:90%;max-width:420px;
-                    box-shadow:0 32px 80px rgba(0,0,0,.3);overflow:hidden;animation:popIn .35s cubic-bezier(.34,1.56,.64,1);">
+        <div style="background:var(--card-bg);border-radius:14px;width:90%;max-width:400px;
+                    box-shadow:var(--shadow-lg);border:1px solid var(--border);overflow:hidden;animation:sheet .18s cubic-bezier(.2,.8,.2,1);">
             <!-- Success header -->
-            <div style="background:linear-gradient(135deg,#16a34a,#15803d);padding:28px 24px;text-align:center;color:#fff;">
-                <div style="width:64px;height:64px;background:rgba(255,255,255,.2);border-radius:50%;
-                            display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:30px;">
-                    ✓
+            <div style="padding:28px 24px 20px;text-align:center;border-bottom:1px solid var(--border);">
+                <div style="width:40px;height:40px;background:var(--success-light);color:var(--success);border-radius:50%;
+                            display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:15px;">
+                    <i class="fas fa-check"></i>
                 </div>
-                <div style="font-size:22px;font-weight:800;letter-spacing:-.3px;">Sale Complete!</div>
-                <div style="font-size:13px;opacity:.85;margin-top:4px;" id="ssInvoiceNum">INV-000</div>
+                <div style="font-size:1.0625rem;font-weight:650;letter-spacing:-.02em;color:var(--text-1);">Sale complete</div>
+                <div style="font-size:.75rem;color:var(--text-3);margin-top:2px;font-variant-numeric:tabular-nums;" id="ssInvoiceNum">INV-000</div>
             </div>
             <!-- Sale summary -->
             <div style="padding:20px 24px;">
                 <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px;">
                     <span style="color:var(--text-secondary);">Total</span>
-                    <span style="font-weight:700;font-size:18px;" id="ssTotalAmt"></span>
+                    <span style="font-weight:650;font-size:1.25rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums;" id="ssTotalAmt"></span>
                 </div>
                 <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px;">
                     <span style="color:var(--text-secondary);">Payment</span>
@@ -3448,27 +2408,27 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
                 </div>
                 <div style="display:flex;justify-content:space-between;font-size:13px;" id="ssChangeRow">
                     <span style="color:var(--text-secondary);">Change</span>
-                    <span id="ssChange" style="font-weight:600;color:#16a34a;"></span>
+                    <span id="ssChange" style="font-weight:600;color:var(--success);"></span>
                 </div>
                 <div style="height:1px;background:var(--border-color);margin:16px 0;"></div>
                 <!-- Receipt action buttons -->
                 <div style="display:flex;gap:10px;">
-                    <button onclick="ReceiptSystem.print('thermal')" style="flex:1;padding:11px;
-                        background:linear-gradient(135deg,var(--primary),var(--primary-dark));
-                        color:var(--on-primary);border:none;border-radius:10px;font-weight:700;
+                    <button onclick="ReceiptSystem.print('thermal')" style="flex:1;height:40px;
+                        background:var(--primary);
+                        color:var(--on-primary);border:none;border-radius:8px;font-weight:600;
                         cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;">
                         <i class="fas fa-print"></i> Print Receipt
                     </button>
-                    <button onclick="ReceiptSystem.preview()" style="flex:1;padding:11px;
-                        background:var(--bg-color);color:var(--text-primary);
-                        border:1.5px solid var(--border-color);border-radius:10px;font-weight:600;
+                    <button onclick="ReceiptSystem.preview()" style="flex:1;height:40px;
+                        background:var(--surface);color:var(--text-primary);
+                        border:1px solid var(--border-strong);border-radius:8px;font-weight:550;
                         cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;">
                         <i class="fas fa-eye"></i> Preview
                     </button>
                 </div>
                 <button onclick="closeSaleSuccess()" style="width:100%;margin-top:10px;padding:10px;
                     background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:13px;">
-                    Close &amp; New Sale
+                    New sale
                 </button>
             </div>
         </div>
@@ -3484,20 +2444,20 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
     <!-- ═══════════════════════ RECEIPT PREVIEW IFRAME ════════════════════════ -->
     <div id="receiptPreviewModal" style="display:none;position:fixed;inset:0;z-index:9100;
          background:rgba(0,0,0,.7);align-items:center;justify-content:center;">
-        <div style="background:var(--card-bg);border-radius:16px;width:90%;max-width:420px;
+        <div style="background:var(--card-bg);border-radius:14px;width:90%;max-width:420px;
                     max-height:90vh;display:flex;flex-direction:column;overflow:hidden;
-                    box-shadow:0 32px 80px rgba(0,0,0,.4);">
+                    box-shadow:var(--shadow-lg);border:1px solid var(--border);">
             <div style="padding:14px 18px;border-bottom:1px solid var(--border-color);
                         display:flex;align-items:center;justify-content:space-between;">
                 <span style="font-weight:700;">Receipt Preview</span>
                 <div style="display:flex;gap:8px;">
                     <button onclick="ReceiptSystem.print('browser')" style="padding:7px 14px;
-                        background:var(--primary);color:var(--on-primary);border:none;border-radius:7px;
-                        font-size:12px;font-weight:700;cursor:pointer;">
+                        background:var(--primary);color:var(--on-primary);border:none;border-radius:8px;
+                        font-size:12px;font-weight:600;cursor:pointer;">
                         <i class="fas fa-print"></i> Print
                     </button>
                     <button onclick="closeReceiptPreview()" style="padding:7px 10px;background:none;
-                        border:1.5px solid var(--border-color);border-radius:7px;cursor:pointer;font-size:13px;">✕</button>
+                        border:1.5px solid var(--border-color);border-radius:7px;cursor:pointer;font-size:13px;"><i class="fas fa-xmark"></i></button>
                 </div>
             </div>
             <div style="overflow-y:auto;flex:1;background:#f5f5f5;padding:20px;display:flex;justify-content:center;">
@@ -3607,13 +2567,13 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
             </div>
           </div>
           <div id="ocrAiLabel" style="position:absolute;top:54px;left:0;right:0;text-align:center;">
-            <span style="display:inline-block;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);color:#fff;padding:5px 18px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.06em;">📅 EXPIRY DATE</span>
+            <span style="display:inline-block;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);color:#fff;padding:5px 18px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.06em;">EXPIRY DATE</span>
           </div>
         </div>
       </div>
       <!-- Captured photo chip -->
       <div id="ocrAiChip" style="display:none;margin:10px 14px 0;background:rgba(16,185,129,.1);border-radius:11px;padding:10px 13px;border:1px solid rgba(16,185,129,.3);flex-shrink:0;">
-        <p style="font-size:12px;color:#10b981;margin:0;font-weight:600;">✅ Expiry photo captured — AI is analysing in background</p>
+        <p style="font-size:12px;color:#10b981;margin:0;font-weight:600;">Expiry photo captured — AI is analysing in background</p>
       </div>
       <div style="flex-shrink:0;padding:12px 14px 16px;background:#0f0f0f;">
         <p id="ocrAiHint" style="font-size:11px;color:rgba(255,255,255,.42);text-align:center;margin:0 0 10px;line-height:1.4;">Move close to the expiry / best-before stamp and hold steady</p>
@@ -3786,7 +2746,7 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
         <div style="position:absolute;top:52px;left:0;right:0;text-align:center;pointer-events:none;">
           <span style="display:inline-block;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);
                        color:#fff;padding:5px 16px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.06em;">
-            📅 EXPIRY / BEST BEFORE
+            EXPIRY / BEST BEFORE
           </span>
         </div>
       </div>
@@ -4001,8 +2961,8 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
       <!-- Pharmacy template -->
       <div style="border:1.5px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-          <div style="width:40px;height:40px;border-radius:10px;background:#fef2f2;
-                      display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;">💊</div>
+          <div style="width:40px;height:40px;border-radius:10px;background:var(--surface-2);color:var(--text-2);
+                      display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;"><i class="fas fa-pills"></i></div>
           <div style="flex:1;">
             <div style="font-size:14px;font-weight:700;color:var(--text-1);">Pharmacy / Clinic</div>
             <div style="font-size:11px;color:var(--text-3);">7 categories · Medicine, Vitamins, Baby Care, First Aid…</div>
@@ -4028,7 +2988,7 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
       <div style="border:1.5px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
           <div style="width:40px;height:40px;border-radius:10px;background:#fdf4ff;
-                      display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;">💄</div>
+                      display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;"><i class="fas fa-spa"></i></div>
           <div style="flex:1;">
             <div style="font-size:14px;font-weight:700;color:var(--text-1);">Cosmetics & Beauty</div>
             <div style="font-size:11px;color:var(--text-3);">9 categories · Face, Body, Hair, Makeup, Fragrance…</div>
@@ -4056,7 +3016,7 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
       <div style="border:1.5px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
           <div style="width:40px;height:40px;border-radius:10px;background:#f0fdf4;
-                      display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;">🛒</div>
+                      display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;"><i class="fas fa-basket-shopping"></i></div>
           <div style="flex:1;">
             <div style="font-size:14px;font-weight:700;color:var(--text-1);">Supermarket / General Store</div>
             <div style="font-size:11px;color:var(--text-3);">12 categories · Food, Beverages, Bakery, Dairy, Frozen…</div>
@@ -4155,7 +3115,7 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
                     border:1px solid var(--border);">
           <div style="width:44px;height:44px;border-radius:10px;background:var(--surface);
                       display:flex;align-items:center;justify-content:center;font-size:1.3rem;
-                      flex-shrink:0;border:1px solid var(--border);">📦</div>
+                      flex-shrink:0;border:1px solid var(--border);color:var(--text-2);"><i class="fas fa-box"></i></div>
           <div style="flex:1;min-width:0;">
             <div id="quItemName" style="font-size:15px;font-weight:700;color:var(--text-1);
                                         white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-</div>
@@ -4225,7 +3185,7 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
           <div style="display:flex;align-items:flex-end;padding-bottom:4px;">
             <label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--text-2);cursor:pointer;">
               <input type="checkbox" id="quAutoBatch" checked style="width:16px;height:16px;accent-color:var(--primary);">
-              <span><i class="fas fa-magic" style="color:var(--warning);margin-right:4px;"></i> Auto-generate batch number</span>
+              <span><i class="fas fa-hashtag" style="color:var(--text-3);margin-right:4px;"></i> Auto-generate batch number</span>
             </label>
           </div>
         </div>
@@ -4253,24 +3213,24 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
 <script>
 (function(){
   const css = `
-    .xpos-command-fab{position:fixed;right:22px;bottom:22px;z-index:900;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:0;border-radius:16px;padding:12px 16px;font-weight:800;box-shadow:0 10px 30px rgba(37,99,235,.32);cursor:pointer;display:flex;align-items:center;gap:8px}
-    .xpos-command-fab:hover{transform:translateY(-2px)}
-    .xpos-quick-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(7px);z-index:2100;display:none;align-items:center;justify-content:center;padding:18px}
+    .xpos-command-fab{position:fixed;right:22px;bottom:22px;z-index:900;background:var(--text-1);color:var(--bg);border:0;border-radius:10px;height:40px;padding:0 14px;font-weight:600;font-size:13px;box-shadow:var(--shadow-lg);cursor:pointer;display:flex;align-items:center;gap:8px}
+    .xpos-command-fab:hover{opacity:.9}
+    .xpos-quick-overlay{position:fixed;inset:0;background:rgba(14,14,13,.46);z-index:2100;display:none;align-items:center;justify-content:center;padding:18px}
     .xpos-quick-overlay.open{display:flex}
-    .xpos-quick-panel{width:min(760px,100%);max-height:88dvh;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.25);padding:22px}
+    .xpos-quick-panel{width:min(760px,100%);max-height:88dvh;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-lg);padding:22px}
     .xpos-quick-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-    .xpos-quick-title{font-size:20px;font-weight:850;color:var(--text-1)}
+    .xpos-quick-title{font-size:17px;font-weight:650;color:var(--text-1)}
     .xpos-quick-sub{font-size:12px;color:var(--text-3);margin-top:3px}
     .xpos-action-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-    .xpos-action{border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:15px;text-align:left;cursor:pointer;transition:.18s;display:flex;gap:12px;align-items:flex-start}
-    .xpos-action:hover{border-color:var(--primary);background:var(--primary-ultra);transform:translateY(-1px)}
-    .xpos-action-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--primary);flex:none}
+    .xpos-action{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:14px;text-align:left;cursor:pointer;transition:.12s;display:flex;gap:12px;align-items:flex-start}
+    .xpos-action:hover{border-color:var(--text-3);background:var(--surface-2)}
+    .xpos-action-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--surface-2);color:var(--text-2);flex:none}
     .xpos-action b{display:block;color:var(--text-1);font-size:13px}.xpos-action span{display:block;color:var(--text-3);font-size:11px;line-height:1.4;margin-top:3px}
     .xpos-stepper{display:flex;gap:7px;margin:0 0 18px}.xpos-step{flex:1;padding:8px 10px;border-radius:10px;background:var(--bg);color:var(--text-3);font-size:11px;font-weight:800;text-align:center}.xpos-step.active{background:var(--primary-ultra);color:var(--primary)}
     .xpos-kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
     .xpos-kpi{padding:13px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
     .xpos-kpi small{display:block;color:var(--text-3);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}.xpos-kpi strong{display:block;margin-top:4px;font-size:17px;color:var(--text-1)}
-    .xpos-workflow{margin-top:16px;border:1px solid var(--border);border-radius:18px;background:var(--surface);overflow:hidden}
+    .xpos-workflow{margin:0 0 1.25rem;border:1px solid var(--border);border-radius:18px;background:var(--surface);overflow:hidden}
     .xpos-workflow-head{padding:13px 15px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
     .xpos-workflow-body{padding:14px}.xpos-workflow-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border)}.xpos-workflow-row:last-child{border-bottom:0}
     .xpos-dot{width:28px;height:28px;border-radius:9px;background:var(--primary-ultra);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;flex:none}
@@ -4314,7 +3274,7 @@ VAPID_SUBJECT=mailto:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" 
     </div>`;
   overlay.addEventListener('click',closeQuick);document.body.appendChild(overlay);
 
-  const fab=document.createElement('button');fab.className='xpos-command-fab';fab.innerHTML='<i class="fas fa-wand-magic-sparkles"></i><span>Quick Actions</span>';fab.onclick=openQuick;document.body.appendChild(fab);
+  const fab=document.createElement('button');fab.className='xpos-command-fab';fab.innerHTML='<i class="fas fa-bolt"></i><span>Quick actions</span>';fab.onclick=openQuick;document.body.appendChild(fab);
 
   const map={
     'Sell / Checkout':()=>go('pos'),

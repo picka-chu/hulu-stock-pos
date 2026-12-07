@@ -5,33 +5,46 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hulu Stock · Admin Panel</title>
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#F6F6F3">
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
-  <style>
+    <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg:        #0b0f1a;
-      --sidebar:   #0f1525;
-      --surface:   #151d30;
-      --card:      #1a2440;
-      --border:    #1e2d4a;
-      --border-lt: #253552;
-      --accent:    #3b82f6;
-      --accent2:   #8b5cf6;
-      --danger:    #ef4444;
-      --success:   #22c55e;
-      --warn:      #f59e0b;
-      --text:      #e2e8f0;
-      --text-2:    #94a3b8;
-      --muted:     #64748b;
-      --radius:    10px;
-      --radius-lg: 14px;
-      --shadow:    0 1px 3px rgba(0,0,0,.3), 0 1px 2px rgba(0,0,0,.2);
-      --font:      'Inter', -apple-system, sans-serif;
+      --bg:        #F6F6F3;
+      --sidebar:   #FFFFFF;
+      --surface:   #FFFFFF;
+      --card:      #F1F1EE;
+      --border:    #E6E5E0;
+      --border-lt: #D3D2CB;
+      --accent:    #2563EB;
+      --accent2:   #2563EB;
+      --danger:    #BF2F26;
+      --success:   #17794B;
+      --warn:      #A35F00;
+      --text:      #161614;
+      --text-2:    #5C5B56;
+      --muted:     #8E8D86;
+      --radius:    8px;
+      --radius-lg: 10px;
+      --shadow:    none;
+      --shadow-lg: 0 12px 32px rgba(20,20,18,.14), 0 2px 6px rgba(20,20,18,.06);
+      --font:      'Geist', 'Inter', -apple-system, sans-serif;
       --mono:      'JetBrains Mono', monospace;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0E0E0D; --sidebar: #131311; --surface: #171715; --card: #1F1F1D;
+        --border: #2A2A27; --border-lt: #3A3A36;
+        --accent: #5B8DEF; --accent2: #5B8DEF;
+        --danger: #F0786F; --success: #4CC38A; --warn: #E0A23A;
+        --text: #F2F2EE; --text-2: #A3A29B; --muted: #75746E;
+        --shadow-lg: 0 16px 40px rgba(0,0,0,.5);
+        color-scheme: dark;
+      }
     }
 
     body {
@@ -53,25 +66,21 @@
       position: fixed; inset: 0; z-index: 9999;
       display: flex; align-items: center; justify-content: center;
       background: var(--bg);
-      background-image:
-        radial-gradient(ellipse at 20% 80%, rgba(59,130,246,.05) 0%, transparent 50%),
-        radial-gradient(ellipse at 80% 20%, rgba(139,92,246,.06) 0%, transparent 50%);
     }
     .login-box {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 20px;
+      border-radius: 14px;
       padding: 48px 40px 40px;
       width: 100%; max-width: 400px;
-      box-shadow: 0 25px 60px rgba(0,0,0,.6);
+      box-shadow: var(--shadow-lg);
     }
     .login-logo { text-align: center; margin-bottom: 36px; }
     .login-logo .ring {
       width: 64px; height: 64px; border-radius: 16px;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      background: var(--accent); color: #fff;
       display: inline-flex; align-items: center; justify-content: center;
       font-size: 24px; margin-bottom: 16px;
-      box-shadow: 0 8px 24px rgba(59,130,246,.25);
     }
     .login-logo h1 { font-size: 22px; font-weight: 800; letter-spacing: -.5px; }
     .login-logo p { color: var(--muted); font-size: 11px; font-family: var(--mono); margin-top: 4px; letter-spacing: 1px; text-transform: uppercase; }
@@ -79,13 +88,13 @@
     .f-group label { display: block; font-size: 11px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; letter-spacing: .3px; }
     .f-group input, .f-group select, .f-group textarea {
       width: 100%; padding: 11px 14px;
-      background: var(--card); border: 1.5px solid var(--border);
+      background: var(--card); border: 1px solid var(--border-lt);
       border-radius: var(--radius); color: var(--text);
       font-size: 14px; font-family: inherit; transition: .2s;
     }
     .f-group input:focus, .f-group select:focus, .f-group textarea:focus {
       outline: none; border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(59,130,246,.1);
+      box-shadow: inset 0 0 0 1px var(--accent);
     }
     .f-group select option { background: var(--card); }
 
@@ -101,12 +110,12 @@
     .btn-sm { padding: 7px 14px; font-size: 12px; border-radius: 8px; }
     .btn-xs { padding: 5px 10px; font-size: 11px; border-radius: 6px; }
     .btn-primary { background: var(--accent); color: #fff; }
-    .btn-primary:hover { background: #2563eb; }
-    .btn-success { background: var(--success); color: #000; }
+    .btn-primary:hover { filter: brightness(.92); }
+    .btn-success { background: var(--success); color: #fff; }
     .btn-success:hover { opacity: .9; }
     .btn-danger  { background: var(--danger); color: #fff; }
     .btn-danger:hover { opacity: .9; }
-    .btn-warn    { background: var(--warn); color: #000; }
+    .btn-warn    { background: var(--warn); color: #fff; }
     .btn-ghost   { background: transparent; border: 1px solid var(--border); color: var(--text-2); }
     .btn-ghost:hover { background: var(--card); color: var(--text); }
     .btn-ghost2  { background: transparent; color: var(--text-2); }
@@ -134,7 +143,7 @@
     }
     .sidebar-brand .dot {
       width: 10px; height: 10px; border-radius: 4px;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      background: var(--accent); color: #fff;
     }
     .sidebar-brand small {
       font-size: 10px; font-weight: 600; color: var(--muted);
@@ -150,15 +159,15 @@
       border: none; background: none; width: 100%; font-family: inherit;
     }
     .sidebar-nav a i { width: 18px; text-align: center; font-size: 14px; }
-    .sidebar-nav a:hover { background: rgba(255,255,255,.04); color: var(--text); }
+    .sidebar-nav a:hover { background: var(--card); color: var(--text); }
     .sidebar-nav a.active {
-      background: rgba(59,130,246,.1); color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent);
       box-shadow: inset 3px 0 0 var(--accent);
     }
     .sidebar-nav .nav-badge {
       margin-left: auto; font-size: 10px; font-weight: 700;
       padding: 2px 8px; border-radius: 10px;
-      background: rgba(239,68,68,.15); color: var(--danger);
+      background: color-mix(in srgb, var(--danger) 21%, transparent); color: var(--danger);
     }
     .sidebar-footer {
       padding: 14px 10px;
@@ -198,8 +207,8 @@
       width: 7px; height: 7px; border-radius: 50%;
       background: var(--muted); transition: .3s;
     }
-    .health-indicator .pulse.ok { background: var(--success); box-shadow: 0 0 6px var(--success); }
-    .health-indicator .pulse.err { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+    .health-indicator .pulse.ok { background: var(--success); }
+    .health-indicator .pulse.err { background: var(--danger); }
 
     .main-content {
       flex: 1; padding: 28px 32px;
@@ -225,7 +234,7 @@
       gap: 14px; margin-bottom: 32px;
     }
     .stat-card {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       padding: 20px 22px;
@@ -243,7 +252,7 @@
 
     /* ── TABLE ────────────────────────────────────── */
     .table-card {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       overflow: hidden;
@@ -260,7 +269,7 @@
       color: var(--text); font-size: 13px; font-family: inherit;
       min-width: 220px; transition: .2s;
     }
-    .table-toolbar input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,.08); }
+    .table-toolbar input:focus { outline: none; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
     .table-toolbar .toolbar-count { font-size: 12px; color: var(--muted); margin-left: auto; font-family: var(--mono); }
 
     .table-wrap { overflow-x: auto; }
@@ -274,32 +283,32 @@
     }
     td {
       padding: 14px 20px;
-      border-bottom: 1px solid rgba(30,45,74,.5);
+      border-bottom: 1px solid var(--border);
       font-size: 13px; vertical-align: middle;
     }
     tr:last-child td { border-bottom: none; }
-    tr:hover td { background: rgba(59,130,246,.02); }
+    tr:hover td { background: color-mix(in srgb, var(--accent) 3%, transparent); }
     .org-name { font-weight: 600; font-size: 14px; }
     .org-meta { font-size: 11px; color: var(--muted); margin-top: 3px; font-family: var(--mono); }
     .badge {
       display: inline-flex; align-items: center; gap: 5px;
-      padding: 4px 10px; border-radius: 20px;
+      padding: 4px 10px; border-radius: 14px;
       font-size: 11px; font-weight: 600;
       letter-spacing: .2px;
     }
-    .badge-green  { background: rgba(34,197,94,.1); color: var(--success); }
-    .badge-red    { background: rgba(239,68,68,.1); color: var(--danger); }
-    .badge-blue   { background: rgba(59,130,246,.1); color: var(--accent); }
-    .badge-purple { background: rgba(139,92,246,.1); color: #a78bfa; }
-    .badge-yellow { background: rgba(245,158,11,.1); color: var(--warn); }
+    .badge-green  { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+    .badge-red    { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+    .badge-blue   { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+    .badge-purple { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text-2); }
+    .badge-yellow { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
 
     .feat-chips { display: flex; flex-wrap: wrap; gap: 4px; }
     .feat-chip {
       padding: 2px 7px; border-radius: 4px; font-size: 10px;
       font-family: var(--mono); font-weight: 600;
     }
-    .feat-chip.on  { background: rgba(34,197,94,.1); color: var(--success); }
-    .feat-chip.off { background: rgba(239,68,68,.1); color: var(--danger); text-decoration: line-through; }
+    .feat-chip.on  { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+    .feat-chip.off { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); text-decoration: line-through; }
 
     .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
 
@@ -318,7 +327,7 @@
     /* ── REGISTRATION CARDS ───────────────────────── */
     .reg-grid { display: flex; flex-direction: column; gap: 12px; }
     .reg-card {
-      background: var(--card); border: 1px solid var(--border);
+      background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius-lg); padding: 20px 22px;
       display: flex; justify-content: space-between; gap: 20px;
       align-items: flex-start; transition: border-color .15s;
@@ -338,11 +347,11 @@
       font-size: 10px; font-weight: 700; font-family: var(--mono);
       text-transform: uppercase; letter-spacing: .3px;
     }
-    .cat-badge.retail      { background: rgba(59,130,246,.1); color: var(--accent); }
-    .cat-badge.pharma      { background: rgba(139,92,246,.12); color: #a78bfa; }
-    .cat-badge.supermarket { background: rgba(34,197,94,.1); color: var(--success); }
-    .cat-badge.cosmetics   { background: rgba(245,158,11,.1); color: var(--warn); }
-    .cat-badge.wholesale   { background: rgba(239,68,68,.1); color: var(--danger); }
+    .cat-badge.retail      { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+    .cat-badge.pharma      { background: color-mix(in srgb, var(--accent) 17%, transparent); color: var(--text-2); }
+    .cat-badge.supermarket { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+    .cat-badge.cosmetics   { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
+    .cat-badge.wholesale   { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
 
     /* ── HEALTH ────────────────────────────────────── */
     .health-grid {
@@ -351,7 +360,7 @@
       gap: 14px;
     }
     .health-card {
-      background: var(--card); border: 1px solid var(--border);
+      background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius-lg); padding: 22px 24px;
     }
     .health-card .h-title {
@@ -394,7 +403,7 @@
     /* ── MODALS ────────────────────────────────────── */
     .modal-overlay {
       display: none; position: fixed; inset: 0; z-index: 1000;
-      background: rgba(0,0,0,.7); backdrop-filter: blur(6px);
+      background: rgba(14,14,13,.46); 
       align-items: center; justify-content: center; padding: 20px;
     }
     .modal-overlay.open { display: flex; }
@@ -403,7 +412,7 @@
       border: 1px solid var(--border);
       border-radius: 18px; width: 100%; max-width: 580px;
       max-height: 90vh; overflow-y: auto;
-      box-shadow: 0 40px 80px rgba(0,0,0,.6);
+      box-shadow: var(--shadow-lg);
     }
     .modal-wide { max-width: 760px; }
     .modal-head {
@@ -417,7 +426,7 @@
       color: var(--muted); cursor: pointer; font-size: 14px;
       display: flex; align-items: center; justify-content: center; transition: .15s;
     }
-    .modal-close:hover { background: rgba(239,68,68,.1); border-color: var(--danger); color: var(--danger); }
+    .modal-close:hover { background: color-mix(in srgb, var(--danger) 14%, transparent); border-color: var(--danger); color: var(--danger); }
     .modal-body { padding: 22px 28px; }
     .modal-footer {
       display: flex; gap: 10px; justify-content: flex-end;
@@ -439,8 +448,8 @@
       border-radius: 8px; cursor: pointer; transition: .15s; gap: 10px;
     }
     .feat-toggle:hover { border-color: var(--border-lt); }
-    .feat-toggle.enabled  { border-color: rgba(34,197,94,.25); background: rgba(34,197,94,.03); }
-    .feat-toggle.disabled { border-color: rgba(239,68,68,.15); opacity: .65; }
+    .feat-toggle.enabled  { border-color: color-mix(in srgb, var(--success) 35%, transparent); background: color-mix(in srgb, var(--success) 4%, transparent); }
+    .feat-toggle.disabled { border-color: color-mix(in srgb, var(--danger) 21%, transparent); opacity: .65; }
     .feat-toggle-label { font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
     .feat-toggle-label i { color: var(--muted); width: 14px; }
     .toggle-sw {
@@ -448,7 +457,7 @@
     }
     .toggle-sw input { opacity: 0; width: 0; height: 0; }
     .toggle-track {
-      position: absolute; inset: 0; border-radius: 20px;
+      position: absolute; inset: 0; border-radius: 14px;
       background: var(--border); transition: .25s; cursor: pointer;
     }
     .toggle-track::after {
@@ -458,15 +467,15 @@
       transition: .25s;
     }
     input:checked + .toggle-track { background: var(--success); }
-    input:checked + .toggle-track::after { transform: translateX(16px); background: #000; }
+    input:checked + .toggle-track::after { transform: translateX(16px); background: #fff; }
     .limit-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
     .limit-field label { font-size: 11px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; display: block; }
-    .limit-field input { width: 100%; padding: 9px 12px; background: var(--card); border: 1.5px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--mono); font-size: 13px; }
-    .limit-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,.08); }
+    .limit-field input { width: 100%; padding: 9px 12px; background: var(--card); border: 1px solid var(--border-lt); border-radius: 8px; color: var(--text); font-family: var(--mono); font-size: 13px; }
+    .limit-field input:focus { outline: none; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
     /* ── CONFIRM MODAL ─────────────────────────────── */
     #confirmModal .modal { max-width: 400px; text-align: center; padding: 36px 32px 32px; }
-    #confirmModal .confirm-icon { font-size: 2.5rem; margin-bottom: 12px; }
+    #confirmModal .confirm-icon { font-size: 1.5rem; margin-bottom: 12px; color: var(--danger); }
     #confirmModal h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
     #confirmModal p { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
 
@@ -479,15 +488,15 @@
       display: flex; align-items: center; gap: 10px;
       padding: 12px 18px; border-radius: 10px;
       font-size: 13px; font-weight: 600;
-      box-shadow: 0 8px 24px rgba(0,0,0,.4);
+      box-shadow: var(--shadow-lg);
       animation: toastIn .2s ease;
       min-width: 260px; backdrop-filter: blur(8px);
     }
     @keyframes toastIn { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform:none; } }
-    .toast-success { background: rgba(6,78,59,.9); border: 1px solid rgba(34,197,94,.3); color: var(--success); }
-    .toast-error   { background: rgba(127,29,29,.9); border: 1px solid rgba(239,68,68,.3); color: var(--danger); }
-    .toast-info    { background: rgba(30,58,138,.9); border: 1px solid rgba(59,130,246,.3); color: var(--accent); }
-    .toast-warn    { background: rgba(113,63,18,.9); border: 1px solid rgba(245,158,11,.3); color: var(--warn); }
+    .toast-success { background: #1B1B19; border: 1px solid rgba(255,255,255,.08); color: #F4F4F0; border-left: 3px solid var(--success); }
+    .toast-error { background: #1B1B19; border: 1px solid rgba(255,255,255,.08); color: #F4F4F0; border-left: 3px solid var(--danger); }
+    .toast-info { background: #1B1B19; border: 1px solid rgba(255,255,255,.08); color: #F4F4F0; border-left: 3px solid var(--accent); }
+    .toast-warn { background: #1B1B19; border: 1px solid rgba(255,255,255,.08); color: #F4F4F0; border-left: 3px solid var(--warn); }
 
     /* ── RESPONSIVE ───────────────────────────────── */
     @media (max-width: 900px) {
@@ -507,6 +516,24 @@
       .reg-card .reg-actions { width: 100%; }
       .reg-card .reg-actions a { flex: 1; justify-content: center; }
     }
+  
+    /* ── flat refinements ─────────────────────────── */
+    .table-toolbar { background: var(--surface); }
+    .stat-card { padding: 18px 20px; }
+    .stat-card .stat-icon { margin-bottom: 0; }
+    .actions-cell .btn-warn, .actions-cell .btn-success, .actions-cell .btn-danger { background: transparent; border: 1px solid var(--border-lt); }
+    .actions-cell .btn-warn { color: var(--warn); }
+    .actions-cell .btn-success { color: var(--success); }
+    .actions-cell .btn-danger { color: var(--danger); }
+    .actions-cell .btn-warn:hover, .actions-cell .btn-success:hover, .actions-cell .btn-danger:hover { background: var(--card); opacity: 1; }
+    body { -webkit-font-smoothing: antialiased; letter-spacing: -.005em; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .stat-icon { background: var(--card) !important; }
+    .sidebar-nav a.active { box-shadow: none; background: var(--card); color: var(--text); position: relative; }
+    .sidebar-nav a.active::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+    .sidebar-nav a.active i { color: var(--accent); }
+    .btn-ghost { border-color: var(--border-lt); }
+    .login-logo .ring { color: #fff; }
   </style>
 </head>
 <body>
@@ -590,7 +617,7 @@
         <div class="stats-grid" id="statsGrid">
           <div class="stat-card">
             <div class="stat-top">
-              <div class="stat-icon" style="background:rgba(59,130,246,.1);color:var(--accent)"><i class="fas fa-building"></i></div>
+              <div class="stat-icon" style="color:var(--accent)"><i class="fas fa-building"></i></div>
             </div>
             <div class="stat-val" id="s-orgs">—</div>
             <div class="stat-label">Total Organisations</div>
@@ -598,7 +625,7 @@
           </div>
           <div class="stat-card">
             <div class="stat-top">
-              <div class="stat-icon" style="background:rgba(139,92,246,.1);color:#a78bfa"><i class="fas fa-users"></i></div>
+              <div class="stat-icon" style="color:var(--text-2)"><i class="fas fa-users"></i></div>
             </div>
             <div class="stat-val" id="s-users">—</div>
             <div class="stat-label">Total Users</div>
@@ -606,7 +633,7 @@
           </div>
           <div class="stat-card">
             <div class="stat-top">
-              <div class="stat-icon" style="background:rgba(34,197,94,.1);color:var(--success)"><i class="fas fa-cash-register"></i></div>
+              <div class="stat-icon" style="color:var(--success)"><i class="fas fa-cash-register"></i></div>
             </div>
             <div class="stat-val" id="s-sales">—</div>
             <div class="stat-label">Total Sales</div>
@@ -614,14 +641,14 @@
           </div>
           <div class="stat-card">
             <div class="stat-top">
-              <div class="stat-icon" style="background:rgba(245,158,11,.1);color:var(--warn)"><i class="fas fa-code-branch"></i></div>
+              <div class="stat-icon" style="color:var(--warn)"><i class="fas fa-code-branch"></i></div>
             </div>
             <div class="stat-val" id="s-branches">—</div>
             <div class="stat-label">Branches</div>
           </div>
           <div class="stat-card">
             <div class="stat-top">
-              <div class="stat-icon" style="background:rgba(239,68,68,.1);color:var(--danger)"><i class="fas fa-coins"></i></div>
+              <div class="stat-icon" style="color:var(--danger)"><i class="fas fa-coins"></i></div>
             </div>
             <div class="stat-val" id="s-revenue">—</div>
             <div class="stat-label">Total Revenue</div>
@@ -678,7 +705,7 @@
       <!-- ── REQUEST LOG TAB ─────────────────────────── -->
       <div id="tab-requests" class="tab-panel">
         <div class="sec-head">
-          <h2><i class="fas fa-list" style="color:var(--accent2)"></i> API Request Log</h2>
+          <h2><i class="fas fa-list" style="color:var(--muted)"></i> API Request Log</h2>
           <div class="sec-actions">
             <button class="btn btn-ghost btn-sm" onclick="loadRequests()"><i class="fas fa-rotate"></i></button>
           </div>
@@ -699,7 +726,7 @@
   <div class="modal">
     <div class="modal-head">
       <div class="modal-title"><i class="fas fa-plus-circle" style="color:var(--success)"></i> New Organisation</div>
-      <button class="modal-close" onclick="closeCreateModal()">✕</button>
+      <button class="modal-close" onclick="closeCreateModal()"><i class="fas fa-xmark"></i></button>
     </div>
     <div class="modal-body">
       <div class="f-row">
@@ -751,7 +778,7 @@
   <div class="modal">
     <div class="modal-head">
       <div class="modal-title"><i class="fas fa-pen-to-square" style="color:var(--warn)"></i> Edit Organisation</div>
-      <button class="modal-close" onclick="closeEditModal()">✕</button>
+      <button class="modal-close" onclick="closeEditModal()"><i class="fas fa-xmark"></i></button>
     </div>
     <div class="modal-body">
       <input type="hidden" id="eId" />
@@ -794,7 +821,7 @@
   <div class="modal modal-wide">
     <div class="modal-head">
       <div class="modal-title"><i class="fas fa-sliders" style="color:var(--accent)"></i> Feature Permissions — <span id="featOrgName" style="color:var(--accent);font-weight:800;"></span></div>
-      <button class="modal-close" onclick="closeFeatModal()">✕</button>
+      <button class="modal-close" onclick="closeFeatModal()"><i class="fas fa-xmark"></i></button>
     </div>
     <div class="modal-body">
       <input type="hidden" id="featOrgId" />
@@ -887,7 +914,7 @@
 <!-- ── CONFIRM MODAL ───────────────────────────────────────────────────── -->
 <div class="modal-overlay" id="confirmModal">
   <div class="modal">
-    <div class="confirm-icon" id="confirmIcon">⚠️</div>
+    <div class="confirm-icon" id="confirmIcon"><i class="fas fa-triangle-exclamation"></i></div>
     <h3 id="confirmTitle"></h3>
     <p  id="confirmMsg"></p>
     <div style="display:flex;gap:10px;justify-content:center;">
@@ -1061,7 +1088,7 @@ function renderTable(orgs) {
     const limits = [];
     if (f.max_branches > 0) limits.push(`${f.max_branches} branches`);
     if (f.max_users > 0)    limits.push(`${f.max_users} users`);
-    const limitStr = limits.length ? `<div style="font-size:10px;color:var(--warn);margin-top:3px;font-family:var(--mono);">⚠ ${limits.join(' · ')}</div>` : '';
+    const limitStr = limits.length ? `<div style="font-size:10px;color:var(--warn);margin-top:3px;font-family:var(--mono);"><i class="fas fa-triangle-exclamation"></i> ${limits.join(' · ')}</div>` : '';
 
     return `<tr>
       <td>
@@ -1239,7 +1266,7 @@ function toggleOrg(id, name, isActive) {
   const msg    = isActive
     ? `Suspending <strong>"${esc(name)}"</strong> will block all logins for this organisation.`
     : `Activating <strong>"${esc(name)}"</strong> will restore full access.`;
-  showConfirm(isActive ? '🚫' : '✅', `${action} "${name}"?`, msg, async () => {
+  showConfirm(isActive ? 'ban' : 'circle-check', `${action} "${name}"?`, msg, async () => {
     try {
       await sa(`/organizations/${id}/toggle`, 'PATCH');
       toast(`Organisation ${action.toLowerCase()}d`, isActive ? 'warn' : 'success');
@@ -1249,7 +1276,7 @@ function toggleOrg(id, name, isActive) {
 }
 
 function confirmDelete(id, name) {
-  showConfirm('🗑️', `Delete "${name}"?`,
+  showConfirm('trash', `Delete "${name}"?`,
     'This permanently deletes the organisation, all branches, users, and data. <strong>This cannot be undone.</strong>',
     async () => {
       try {
@@ -1390,7 +1417,7 @@ async function loadRegistrations() {
 
 // ─── Confirm modal ────────────────────────────────────────────────────────────
 function showConfirm(icon, title, msg, cb) {
-  document.getElementById('confirmIcon').textContent  = icon;
+  document.getElementById('confirmIcon').innerHTML = `<i class="fas fa-${icon}"></i>`;
   document.getElementById('confirmTitle').innerHTML = title;
   document.getElementById('confirmMsg').innerHTML   = msg;
   const ok = document.getElementById('confirmOk');
