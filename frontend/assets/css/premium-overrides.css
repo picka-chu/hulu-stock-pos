@@ -345,3 +345,16 @@ small,.text-xs { line-height:1.45; }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto !important;transition-duration:.01ms !important;animation-duration:.01ms !important; }
 }
+
+
+/* HuluStock wordmark: Hulu in black, Stock in brand blue. */
+.sidebar-brand-text { display:inline-flex; align-items:baseline; gap:0; }
+.sidebar-brand-hulu { color:#111827; }
+.sidebar-brand-stock { color:var(--primary); }
+.dark .sidebar-brand-hulu { color:#F0F4FA; }
+.brand-name { display:inline-flex; align-items:baseline; gap:0; }
+.brand-hulu { color:#111827; }
+.brand-stock { color:var(--primary); }
+@media (prefers-color-scheme:dark) {
+  .brand-hulu { color:#F0F4FA; }
+}
